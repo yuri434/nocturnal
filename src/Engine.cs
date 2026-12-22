@@ -147,7 +147,7 @@ public class Engine
 				}
 				ContentRangeHeaderValue contentRange = res.Content.Headers.ContentRange;
 				bool flag = res.StatusCode == HttpStatusCode.PartialContent && contentRange != null && contentRange.From == 0 && contentRange.To == 0 && contentRange.Length.HasValue;
-				long num = (flag ? contentRange.Length.Value : (res.Content.Headers.ContentLength ?? 0));
+				long num = flag ? contentRange.Length.Value : (res.StatusCode == HttpStatusCode.PartialContent ? 0 : (res.Content.Headers.ContentLength ?? 0));
 				string text = ((res.Headers.ETag != null && !res.Headers.ETag.IsWeak) ? res.Headers.ETag.ToString() : (res.Content.Headers.LastModified.HasValue ? res.Content.Headers.LastModified.Value.ToString("R") : null));
 				if (j.Size != num || j.Validator != text || text == null || j.ForceSingle)
 				{
@@ -177,10 +177,12 @@ public class Engine
 			}
 		}
 		List<Task> tasks = new List<Task>();
+		using (var linked = CancellationTokenSource.CreateLinkedTokenSource(ct))
+		{
 		for (int i = 0; i < j.Parts; i++)
 		{
 			int p = i;
-			tasks.Add(Segment(j, p, ct));
+			tasks.Add(Segment(j, p, linked.Token).ContinueWith(t => { if (t.IsFaulted) linked.Cancel(); return t; }).Unwrap());
 		}
 		try
 		{
@@ -188,7 +190,9 @@ public class Engine
 		}
 		catch
 		{
+			ct.ThrowIfCancellationRequested();
 			throw;
+		}
 		}
 		ct.ThrowIfCancellationRequested();
 		j.Status = "Finalizando";
@@ -303,13 +307,25 @@ public class Engine
 
 	public static string Quote(string s)
 	{
-		return "\"" + s.Replace("\\", "\\").Replace("\"", "\\\"") + "\"";
+		// Aspas no padrão Windows (CommandLineToArgvW): dobra barras antes de aspa/fim.
+		var sb = new System.Text.StringBuilder("\"");
+		int barras = 0;
+		foreach (char c in s ?? "")
+		{
+			if (c == '\\') { barras++; continue; }
+			if (c == '"') { sb.Append('\\', barras * 2 + 1); sb.Append('"'); }
+			else { sb.Append('\\', barras); sb.Append(c); }
+			barras = 0;
+		}
+		sb.Append('\\', barras * 2);
+		return sb.Append('"').ToString();
 	}
 
 	public static async Task Video(Job j, CancellationToken ct)
 	{
 		ClipRange.Validate(j);
         j.Path = Path.ChangeExtension(j.Path, j.AudioOnly ? "mp3" : "mp4");
+		if (File.Exists(j.Path)) throw new Exception("O arquivo de destino já existe. Escolha outro nome.");
 		try
 		{
 			await VideoAttempt(j, ct, "");
@@ -456,7 +472,7 @@ public class Program
 		{
 		}
 		AppBrand.Initialize();
-        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288; // + TLS 1.3
 		ServicePointManager.DefaultConnectionLimit = 32;
 		Application.EnableVisualStyles();
 		Application.SetCompatibleTextRenderingDefault(false);
