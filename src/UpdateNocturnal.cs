@@ -15,7 +15,7 @@ using Microsoft.Win32;
 // e registra tudo em %LOCALAPPDATA%\Nocturnal\install.log.
 class UpdateNocturnal
 {
-    const string Version = "0.34";
+    const string Version = "0.35";
     static string logPath;
 
     static void Log(string message)

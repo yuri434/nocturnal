@@ -32,7 +32,7 @@ Os formatos de saída são MP4, MKV, WebM, MP3, M4A, WAV, FLAC e OGG. É possív
 
 ## Instalação
 
-Para instalar pela primeira vez, reparar ou atualizar, baixe **Nocturnal-0.34.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal (se estiver aberto) e execute o instalador. Ele instala em `%LOCALAPPDATA%\Programs\Nocturnal`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra a integração com a extensão e abre o programa ao fim. Funciona mesmo sem instalação anterior ou se `Nocturnal.exe` tiver sido removido, cria um backup antes de substituir o aplicativo e preserva a fila e as ferramentas existentes. Se algo der errado, ele mostra o motivo na tela e registra os detalhes em `%LOCALAPPDATA%\Nocturnal\install.log`.
+Para instalar pela primeira vez, reparar ou atualizar, baixe **Nocturnal-0.35.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal (se estiver aberto) e execute o instalador. Ele instala em `%LOCALAPPDATA%\Programs\Nocturnal`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra a integração com a extensão e abre o programa ao fim. Funciona mesmo sem instalação anterior ou se `Nocturnal.exe` tiver sido removido, cria um backup antes de substituir o aplicativo e preserva a fila e as ferramentas existentes. Se algo der errado, ele mostra o motivo na tela e registra os detalhes em `%LOCALAPPDATA%\Nocturnal\install.log`.
 
 Na janela principal, o botão **Atualizar** atualiza dentro do próprio Nocturnal: ele verifica a versão mais recente no GitHub, baixa o atualizador com progresso, confere o tamanho e o SHA256 publicado e pergunta "Atualizar agora?". Ao confirmar, o Nocturnal fecha, instala a versão nova preservando fila e ferramentas e reabre sozinho.
 
@@ -55,7 +55,7 @@ Na primeira vez que você baixar vídeo/MP3, converter ou recortar, o Nocturnal 
 
 O `deno.exe` é o runtime JavaScript que o yt-dlp exige para o YouTube e outros sites; ele entra no download automático das ferramentas e é passado ao yt-dlp com `--js-runtimes`.
 
-Se um site bloquear com "confirme que você não é um robô" ou pedir login, ative em **Opções** a opção **Usar login do navegador para sites que pedem verificação** e escolha o navegador (Chrome, Edge, Firefox, Brave ou Opera) onde você já está logado. A opção vem desligada; nenhum cookie é guardado pelo Nocturnal. Para baixar arquivos comuns por HTTP/HTTPS, elas não são necessárias.
+Se um site bloquear com "confirme que você não é um robô" ou pedir login, ative em **Opções** a opção **Usar login do navegador para sites que pedem verificação** e escolha o navegador (Chrome, Edge, Firefox, Brave ou Opera) onde você já está logado. A opção vem desligada; nenhum cookie é guardado pelo Nocturnal. Com o Chrome escolhido, feche-o completamente antes de baixar (aberto, ele trava o arquivo de cookies e o download falha); o Nocturnal avisa quando detecta o Chrome aberto. Firefox e Edge são alternativas, e o Firefox costuma funcionar mesmo aberto. Para baixar arquivos comuns por HTTP/HTTPS, elas não são necessárias.
 
 ## Extensão para Firefox
 

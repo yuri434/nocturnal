@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 
 // Login do navegador para sites que pedem verificação (ex.: YouTube com
@@ -57,5 +58,20 @@ public static class BrowserLogin
  {
   string deno = Path.Combine(tools, "deno.exe");
   return File.Exists(deno) ? "--js-runtimes " + Engine.Quote("deno:" + deno) + " " : "";
+ }
+ // O Chrome trava o banco de cookies enquanto está aberto e o yt-dlp falha
+ // com "Could not copy Chrome cookie database". Avisar antes de baixar
+ // evita o erro; o Firefox não tem esse problema na prática.
+ public static bool ChromeSelectedAndRunning()
+ {
+  if (Load() != "chrome") return false;
+  try
+  {
+   Process[] running = Process.GetProcessesByName("chrome");
+   bool any = running.Length > 0;
+   foreach (Process process in running) process.Dispose();
+   return any;
+  }
+  catch { return false; }
  }
 }
