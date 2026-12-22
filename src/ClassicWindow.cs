@@ -71,7 +71,7 @@ public class MainForm:Form {
  readonly string state=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nocturnal","queue.json");
  string root=CategoryFolders.LoadRoot(),filter="Todos os downloads";int maximum=QueueOptions.LoadMaximum(),ticks;bool stopped,closing,allowClose,adding,preview;string initial;
  ToolStripButton startButton,pauseButton,removeButton,detailsButton,updateButton;bool checkingUpdate;
- public const string CurrentVersion="0.29";
+ public const string CurrentVersion="0.30";
  static readonly Color Accent=NocturnalTheme.Accent;static readonly Font GridBoldFont=new Font("Segoe UI",9.5F,FontStyle.Bold);ConverterWindow converterWindow;TabControl workspaceTabs;TabPage clipTab;VideoClipPanel clipPanel;
  [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int n);
  public MainForm(string url):this(url,false){}

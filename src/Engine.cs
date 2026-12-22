@@ -469,6 +469,38 @@ public class Program
 	{
 		try
 		{
+			Run(args);
+		}
+		catch (Exception ex)
+		{
+			// Nunca fechar em silencio: registra o erro e avisa o usuario.
+			string log = "";
+			try
+			{
+				string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nocturnal");
+				Directory.CreateDirectory(dir);
+				log = Path.Combine(dir, "nocturnal.log");
+				File.AppendAllText(log, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  ERRO AO ABRIR: " + ex + Environment.NewLine);
+			}
+			catch
+			{
+			}
+			try
+			{
+				MessageBox.Show("O Nocturnal não conseguiu abrir.\n\nMotivo: " + ex.Message +
+					(log.Length > 0 ? "\n\nDetalhes registrados em:\n" + log : ""),
+					"Nocturnal", MessageBoxButtons.OK, MessageBoxIcon.Error);
+			}
+			catch
+			{
+			}
+		}
+	}
+
+	private static void Run(string[] args)
+	{
+		try
+		{
 			SetProcessDPIAware();
 		}
 		catch
@@ -511,6 +543,11 @@ public class Program
 					string text3 = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nocturnal", "incoming");
 					Directory.CreateDirectory(text3);
 					File.WriteAllText(Path.Combine(text3, string.Concat(Guid.NewGuid(), ".txt")), text);
+				}
+				else
+				{
+					MessageBox.Show("O Nocturnal já está aberto. Procure a janela dele na barra de tarefas; se não encontrar, feche o processo Nocturnal.exe no Gerenciador de Tarefas e abra de novo.",
+						"Nocturnal", MessageBoxButtons.OK, MessageBoxIcon.Information);
 				}
 			}
 			else
