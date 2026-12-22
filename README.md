@@ -32,7 +32,9 @@ Os formatos de saída são MP4, MKV, WebM, MP3, M4A, WAV, FLAC e OGG. É possív
 
 ## Instalação
 
-Para reparar ou atualizar uma instalação, baixe **Nocturnal-0.26.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal e execute o atualizador. Ele funciona mesmo se `Nocturnal.exe` tiver sido removido e cria um backup antes de substituir o aplicativo. A fila e as ferramentas existentes são preservadas.
+Para reparar ou atualizar uma instalação, baixe **Nocturnal-0.27.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal e execute o atualizador. Ele funciona mesmo se `Nocturnal.exe` tiver sido removido e cria um backup antes de substituir o aplicativo. A fila e as ferramentas existentes são preservadas.
+
+Na janela principal, o botão **Atualizar** verifica se há uma versão nova no GitHub e, se houver, abre o download do atualizador no navegador. Depois de baixar, feche o Nocturnal e execute o arquivo baixado.
 
 No Windows 10 ou 11, com .NET Framework 4.8 instalado, abra o PowerShell na pasta do projeto e execute:
 

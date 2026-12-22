@@ -5,22 +5,44 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Diagnostics;
+using System.Net;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 public class DarkColors:ProfessionalColorTable {
- public override Color ToolStripDropDownBackground{get{return Color.FromArgb(42,42,42);}}
- public override Color ImageMarginGradientBegin{get{return Color.FromArgb(42,42,42);}}
+ static Color C(int r,int g,int b){return Color.FromArgb(r,g,b);}
+ public override Color ToolStripDropDownBackground{get{return C(35,38,47);}}
+ public override Color ImageMarginGradientBegin{get{return C(35,38,47);}}
  public override Color ImageMarginGradientMiddle{get{return ImageMarginGradientBegin;}}
  public override Color ImageMarginGradientEnd{get{return ImageMarginGradientBegin;}}
- public override Color MenuItemSelected{get{return Color.FromArgb(67,67,67);}}
+ public override Color MenuBorder{get{return C(58,63,78);}}
+ public override Color MenuItemSelected{get{return C(52,57,70);}}
  public override Color MenuItemSelectedGradientBegin{get{return MenuItemSelected;}}
  public override Color MenuItemSelectedGradientEnd{get{return MenuItemSelected;}}
- public override Color MenuItemPressedGradientBegin{get{return MenuItemSelected;}}
- public override Color MenuItemPressedGradientEnd{get{return MenuItemSelected;}}
- public override Color MenuItemBorder{get{return Color.Gray;}}
+ public override Color MenuItemPressedGradientBegin{get{return C(43,47,59);}}
+ public override Color MenuItemPressedGradientEnd{get{return MenuItemPressedGradientBegin;}}
+ public override Color MenuItemBorder{get{return C(94,178,164);}}
+ public override Color MenuStripGradientBegin{get{return C(26,28,35);}}
+ public override Color MenuStripGradientEnd{get{return C(26,28,35);}}
+ public override Color ToolStripGradientBegin{get{return C(39,42,52);}}
+ public override Color ToolStripGradientMiddle{get{return C(35,38,47);}}
+ public override Color ToolStripGradientEnd{get{return C(31,34,43);}}
+ public override Color ToolStripBorder{get{return C(52,56,68);}}
+ public override Color ButtonSelectedGradientBegin{get{return C(58,64,80);}}
+ public override Color ButtonSelectedGradientMiddle{get{return C(52,57,70);}}
+ public override Color ButtonSelectedGradientEnd{get{return C(52,57,70);}}
+ public override Color ButtonSelectedBorder{get{return C(94,178,164);}}
+ public override Color ButtonPressedGradientBegin{get{return C(38,92,110);}}
+ public override Color ButtonPressedGradientMiddle{get{return C(38,92,110);}}
+ public override Color ButtonPressedGradientEnd{get{return C(34,82,98);}}
+ public override Color ButtonPressedBorder{get{return C(126,203,188);}}
+ public override Color SeparatorDark{get{return C(58,63,78);}}
+ public override Color SeparatorLight{get{return C(39,42,52);}}
+ public override Color StatusStripGradientBegin{get{return C(23,25,32);}}
+ public override Color StatusStripGradientEnd{get{return C(21,23,30);}}
 }
 public class ClassicGrid:DataGridView{
  public ClassicGrid(){DoubleBuffered=true;}
@@ -31,29 +53,97 @@ public class MainForm:Form {
  readonly ClassicGrid grid=new ClassicGrid();readonly TreeView tree=new TreeView();readonly ToolStrip strip=new ToolStrip();readonly ToolStripStatusLabel status=new ToolStripStatusLabel();readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();readonly Stopwatch watch=Stopwatch.StartNew();
  readonly string state=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nocturnal","queue.json");
  string root=CategoryFolders.LoadRoot(),filter="Todos os downloads";int maximum=QueueOptions.LoadMaximum(),ticks;bool stopped,closing,allowClose,adding,preview;string initial;
- ToolStripButton startButton,pauseButton,removeButton,detailsButton;ConverterWindow converterWindow;TabControl workspaceTabs;TabPage clipTab;VideoClipPanel clipPanel;
+ ToolStripButton startButton,pauseButton,removeButton,detailsButton,updateButton;bool checkingUpdate;
+ public const string CurrentVersion="0.27";
+ static readonly Color Accent=Color.FromArgb(126,203,188);ConverterWindow converterWindow;TabControl workspaceTabs;TabPage clipTab;VideoClipPanel clipPanel;
  [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int n);
  public MainForm(string url):this(url,false){}
- public MainForm(string url,bool isPreview){preview=isPreview;initial=url;Text="Nocturnal — Gerenciador de downloads";ClientSize=new Size(1000,570);MinimumSize=new Size(820,450);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(35,35,35);ForeColor=Color.WhiteSmoke;Font=new Font("Segoe UI",9);AppBrand.Apply(this);AutoScaleMode=AutoScaleMode.Dpi;
-  var menu=new MenuStrip{Dock=DockStyle.Top,BackColor=BackColor,ForeColor=ForeColor,Renderer=new ToolStripProfessionalRenderer(new DarkColors())};
+ public MainForm(string url,bool isPreview){preview=isPreview;initial=url;Text="Nocturnal "+CurrentVersion+" — Gerenciador de downloads";ClientSize=new Size(1040,590);MinimumSize=new Size(900,470);StartPosition=FormStartPosition.CenterScreen;BackColor=Color.FromArgb(26,28,35);ForeColor=Color.WhiteSmoke;Font=new Font("Segoe UI",9);AppBrand.Apply(this);AutoScaleMode=AutoScaleMode.Dpi;
+  var menu=new MenuStrip{Dock=DockStyle.Top,BackColor=BackColor,ForeColor=ForeColor,Padding=new Padding(8,3,0,3),Renderer=new ToolStripProfessionalRenderer(new DarkColors())};
   var tasks=new ToolStripMenuItem("Tarefas");tasks.DropDownItems.Add(Item("Adicionar novo download…",()=>AddDialog(null),Keys.Control|Keys.N));tasks.DropDownItems.Add(Item("Abrir pasta de downloads",()=>OpenRoot(),Keys.None));tasks.DropDownItems.Add(new ToolStripSeparator());tasks.DropDownItems.Add(Item("Sair",()=>Close(),Keys.Alt|Keys.F4));menu.Items.Add(tasks);
   var downloads=new ToolStripMenuItem("Downloads");downloads.DropDownItems.Add(Item("Iniciar selecionado",()=>StartSelected(),Keys.Control|Keys.R));downloads.DropDownItems.Add(Item("Pausar selecionado",()=>PauseSelected(),Keys.Control|Keys.P));downloads.DropDownItems.Add(Item("Progresso",()=>Details(),Keys.None));downloads.DropDownItems.Add(new ToolStripSeparator());downloads.DropDownItems.Add(Item("Iniciar fila",()=>StartQueue(),Keys.None));downloads.DropDownItems.Add(Item("Parar fila",()=>StopQueue(),Keys.None));downloads.DropDownItems.Add(Item("Excluir da lista",()=>RemoveSelected(),Keys.Delete));menu.Items.Add(downloads);
   var view=new ToolStripMenuItem("Visualizar");view.DropDownItems.Add(Item("Todos os downloads",()=>SelectFilter("Todos os downloads"),Keys.None));view.DropDownItems.Add(Item("Incompletos",()=>SelectFilter("Incompletos"),Keys.None));view.DropDownItems.Add(Item("Completos",()=>SelectFilter("Completos"),Keys.None));menu.Items.Add(view);var toolsMenu=new ToolStripMenuItem("Ferramentas");toolsMenu.DropDownItems.Add(Item("Converter vídeo e áudio…",()=>OpenConverter(),Keys.Control|Keys.K));toolsMenu.DropDownItems.Add(Item("Recortar vídeo local…",()=>OpenClip(),Keys.Control|Keys.Shift|Keys.K));menu.Items.Add(toolsMenu);
-  var options=new ToolStripMenuItem("Opções");options.DropDownItems.Add(Item("Fila e downloads simultâneos…",()=>Options(),Keys.None));options.DropDownItems.Add(Item("Pasta de destino…",()=>ChooseRoot(),Keys.None));menu.Items.Add(options);menu.Items.Add(Item("Ajuda",()=>MessageBox.Show(this,"Nocturnal 0.26\n\nCtrl+N: novo download\nDuplo clique: progresso e limite de velocidade\nMP3 e resolução: janela Adicionar\n\nNovos downloads são separados por tipo em subpastas.\nA extensão Firefox continua usando nocturnal://.\nSem animações, banners ou fontes externas.","Ajuda"),Keys.F1));MainMenuStrip=menu;
-  strip.Dock=DockStyle.Top;strip.GripStyle=ToolStripGripStyle.Hidden;strip.AutoSize=false;strip.Height=76;strip.BackColor=Color.FromArgb(48,48,48);strip.ForeColor=ForeColor;strip.Renderer=new ToolStripProfessionalRenderer(new DarkColors());strip.ImageScalingSize=new Size(32,32);strip.Padding=new Padding(5,3,0,3);
-  ActionButton("Adicionar",0,()=>AddDialog(null));startButton=ActionButton("Iniciar",1,()=>StartSelected());pauseButton=ActionButton("Parar",2,()=>PauseSelected());ActionButton("Parar todos",3,()=>StopQueue());strip.Items.Add(new ToolStripSeparator());removeButton=ActionButton("Excluir",4,()=>RemoveSelected());detailsButton=ActionButton("Progresso",5,()=>Details());strip.Items.Add(new ToolStripSeparator());ActionButton("Opções",6,()=>Options());ActionButton("Iniciar fila",7,()=>StartQueue());ActionButton("Parar fila",8,()=>StopQueue());ActionButton("Abrir pasta",9,()=>OpenSelected());ActionButton("Converter",10,()=>OpenConverter());
-  var split=new SplitContainer{Size=new Size(1000,400),Dock=DockStyle.Fill,SplitterDistance=180,SplitterWidth=4,BackColor=Color.FromArgb(90,90,90),FixedPanel=FixedPanel.Panel1,Panel1MinSize=150,Panel2MinSize=500};tree.Dock=DockStyle.Fill;tree.BackColor=Color.FromArgb(31,31,31);tree.ForeColor=ForeColor;tree.BorderStyle=BorderStyle.FixedSingle;tree.HideSelection=false;tree.FullRowSelect=true;tree.ItemHeight=23;var all=tree.Nodes.Add("Todos os downloads");foreach(string name in new[]{"Compactados","Documentos","Música","Programas","Vídeos","Outros"})all.Nodes.Add(name);tree.Nodes.Add("Incompletos");tree.Nodes.Add("Completos");all.Expand();tree.SelectedNode=all;tree.AfterSelect+=delegate{filter=tree.SelectedNode.Text;RefreshRows();};split.Panel1.Controls.Add(tree);
-  grid.Dock=DockStyle.Fill;grid.BackgroundColor=Color.FromArgb(55,55,55);grid.GridColor=Color.FromArgb(76,76,76);grid.ReadOnly=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.AllowUserToResizeRows=false;grid.RowHeadersVisible=false;grid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;grid.MultiSelect=true;grid.RowTemplate.Height=23;grid.EnableHeadersVisualStyles=false;grid.BorderStyle=BorderStyle.FixedSingle;grid.DefaultCellStyle.BackColor=grid.BackgroundColor;grid.DefaultCellStyle.ForeColor=ForeColor;grid.DefaultCellStyle.SelectionBackColor=Color.FromArgb(66,80,94);grid.DefaultCellStyle.SelectionForeColor=Color.White;grid.ColumnHeadersDefaultCellStyle.BackColor=Color.FromArgb(29,29,29);grid.ColumnHeadersDefaultCellStyle.ForeColor=ForeColor;grid.ColumnHeadersHeight=25;grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;
-  string[] titles={"Nome do arquivo","Tamanho","Progresso","Tempo restante","Taxa de transferência","Estado","Tipo"};int[] widths={230,85,85,105,130,105,100};for(int i=0;i<titles.Length;i++){int n=grid.Columns.Add("col"+i,titles[i]);grid.Columns[n].Width=widths[i];grid.Columns[n].SortMode=DataGridViewColumnSortMode.NotSortable;}
+  var options=new ToolStripMenuItem("Opções");options.DropDownItems.Add(Item("Fila e downloads simultâneos…",()=>Options(),Keys.None));options.DropDownItems.Add(Item("Pasta de destino…",()=>ChooseRoot(),Keys.None));options.DropDownItems.Add(new ToolStripSeparator());options.DropDownItems.Add(Item("Verificar atualizações…",()=>CheckForUpdates(),Keys.None));menu.Items.Add(options);menu.Items.Add(Item("Ajuda",()=>MessageBox.Show(this,"Nocturnal "+CurrentVersion+"\n\nCtrl+N: novo download\nDuplo clique: progresso e limite de velocidade\nMP3 e resolução: janela Adicionar\nBotão Atualizar: verifica se há versão nova no GitHub\n\nNovos downloads são separados por tipo em subpastas.\nA extensão Firefox continua usando nocturnal://.\nSem animações, banners ou fontes externas.","Ajuda"),Keys.F1));MainMenuStrip=menu;
+  strip.Dock=DockStyle.Top;strip.GripStyle=ToolStripGripStyle.Hidden;strip.AutoSize=false;strip.Height=82;strip.BackColor=Color.FromArgb(35,38,47);strip.ForeColor=ForeColor;strip.Font=new Font("Segoe UI",8.5F);strip.Renderer=new ToolStripProfessionalRenderer(new DarkColors());strip.ImageScalingSize=new Size(32,32);strip.Padding=new Padding(8,4,8,4);
+  var addButton=ActionButton("Adicionar",0,()=>AddDialog(null));addButton.ForeColor=Accent;addButton.Font=new Font(strip.Font,FontStyle.Bold);startButton=ActionButton("Iniciar",1,()=>StartSelected());pauseButton=ActionButton("Parar",2,()=>PauseSelected());ActionButton("Parar todos",3,()=>StopQueue());strip.Items.Add(Sep());removeButton=ActionButton("Excluir",4,()=>RemoveSelected());detailsButton=ActionButton("Progresso",5,()=>Details());strip.Items.Add(Sep());ActionButton("Opções",6,()=>Options());ActionButton("Iniciar fila",7,()=>StartQueue());ActionButton("Parar fila",8,()=>StopQueue());ActionButton("Abrir pasta",9,()=>OpenSelected());ActionButton("Converter",10,()=>OpenConverter());strip.Items.Add(Sep());updateButton=ActionButton("Atualizar",11,()=>CheckForUpdates());updateButton.ForeColor=Accent;updateButton.Font=new Font(strip.Font,FontStyle.Bold);updateButton.ToolTipText="Verificar se há uma versão nova do Nocturnal";
+  var split=new SplitContainer{Size=new Size(1040,400),Dock=DockStyle.Fill,SplitterDistance=192,SplitterWidth=6,BackColor=BackColor,FixedPanel=FixedPanel.Panel1,Panel1MinSize=160,Panel2MinSize=520};split.Panel1.Padding=new Padding(10,10,4,10);split.Panel2.Padding=new Padding(4,10,10,10);tree.Dock=DockStyle.Fill;tree.BackColor=Color.FromArgb(21,23,30);tree.ForeColor=ForeColor;tree.BorderStyle=BorderStyle.None;tree.HideSelection=false;tree.FullRowSelect=true;tree.ItemHeight=27;tree.Indent=16;tree.ShowLines=false;tree.LineColor=Color.FromArgb(70,76,90);var all=tree.Nodes.Add("Todos os downloads");foreach(string name in new[]{"Compactados","Documentos","Música","Programas","Vídeos","Outros"})all.Nodes.Add(name);tree.Nodes.Add("Incompletos");tree.Nodes.Add("Completos");all.Expand();tree.SelectedNode=all;tree.AfterSelect+=delegate{filter=tree.SelectedNode.Text;RefreshRows();};split.Panel1.Controls.Add(tree);
+  grid.Dock=DockStyle.Fill;grid.BackgroundColor=Color.FromArgb(33,36,45);grid.GridColor=Color.FromArgb(52,56,68);grid.ReadOnly=true;grid.AllowUserToAddRows=false;grid.AllowUserToDeleteRows=false;grid.AllowUserToResizeRows=false;grid.RowHeadersVisible=false;grid.SelectionMode=DataGridViewSelectionMode.FullRowSelect;grid.MultiSelect=true;grid.RowTemplate.Height=27;grid.EnableHeadersVisualStyles=false;grid.BorderStyle=BorderStyle.None;grid.DefaultCellStyle.BackColor=grid.BackgroundColor;grid.DefaultCellStyle.ForeColor=ForeColor;grid.DefaultCellStyle.Padding=new Padding(6,0,6,0);grid.DefaultCellStyle.SelectionBackColor=Color.FromArgb(38,92,110);grid.DefaultCellStyle.SelectionForeColor=Color.White;grid.AlternatingRowsDefaultCellStyle.BackColor=Color.FromArgb(37,40,50);grid.AlternatingRowsDefaultCellStyle.ForeColor=ForeColor;grid.AlternatingRowsDefaultCellStyle.SelectionBackColor=Color.FromArgb(38,92,110);grid.AlternatingRowsDefaultCellStyle.SelectionForeColor=Color.White;grid.ColumnHeadersDefaultCellStyle.BackColor=Color.FromArgb(20,22,28);grid.ColumnHeadersDefaultCellStyle.ForeColor=Color.FromArgb(200,208,220);grid.ColumnHeadersDefaultCellStyle.Font=new Font("Segoe UI",9,FontStyle.Bold);grid.ColumnHeadersDefaultCellStyle.Padding=new Padding(6,0,6,0);grid.ColumnHeadersHeight=32;grid.AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.None;
+  string[] titles={"Nome do arquivo","Tamanho","Progresso","Tempo restante","Taxa de transferência","Estado","Tipo"};int[] widths={220,78,78,92,118,98,84};for(int i=0;i<titles.Length;i++){int n=grid.Columns.Add("col"+i,titles[i]);grid.Columns[n].Width=widths[i];grid.Columns[n].SortMode=DataGridViewColumnSortMode.NotSortable;}grid.Columns[0].AutoSizeMode=DataGridViewAutoSizeColumnMode.Fill;grid.Columns[0].MinimumWidth=150;
   grid.CellDoubleClick+=delegate(object sender,DataGridViewCellEventArgs e){if(e.RowIndex>=0)Safe(Details);};grid.SelectionChanged+=delegate{UpdateActions();};grid.CellMouseDown+=delegate(object sender,DataGridViewCellMouseEventArgs e){if(e.Button==MouseButtons.Right&&e.RowIndex>=0&&!grid.Rows[e.RowIndex].Selected){grid.ClearSelection();grid.Rows[e.RowIndex].Selected=true;grid.CurrentCell=grid.Rows[e.RowIndex].Cells[0];}};
-  var context=new ContextMenuStrip{BackColor=BackColor,ForeColor=ForeColor,Renderer=new ToolStripProfessionalRenderer(new DarkColors())};context.Items.Add(Item("Iniciar / continuar",()=>StartSelected(),Keys.None));context.Items.Add(Item("Pausar",()=>PauseSelected(),Keys.None));context.Items.Add(Item("Progresso e limite de velocidade",()=>Details(),Keys.None));context.Items.Add(Item("Abrir pasta",()=>OpenSelected(),Keys.None));context.Items.Add(Item("Converter arquivo…",()=>OpenConverter(),Keys.None));context.Items.Add(Item("Recortar arquivo…",()=>OpenClip(),Keys.None));context.Items.Add(Item("Excluir da lista",()=>RemoveSelected(),Keys.None));grid.ContextMenuStrip=context;split.Panel2.Controls.Add(grid);
-  var bottom=new StatusStrip{BackColor=Color.FromArgb(31,31,31),ForeColor=ForeColor};status.Spring=true;status.TextAlign=ContentAlignment.MiddleLeft;bottom.Items.Add(status);workspaceTabs=new TabControl{Dock=DockStyle.Fill};var downloadTab=new TabPage("Downloads"){BackColor=BackColor};downloadTab.Controls.Add(split);clipTab=new TabPage("Recortar vídeo"){BackColor=BackColor};workspaceTabs.TabPages.Add(downloadTab);workspaceTabs.TabPages.Add(clipTab);workspaceTabs.SelectedIndexChanged+=delegate{if(workspaceTabs.SelectedTab==clipTab)EnsureClip();else if(clipPanel!=null)clipPanel.PausePreview();};Controls.Add(workspaceTabs);Controls.Add(strip);Controls.Add(menu);Controls.Add(bottom);
+  var context=new ContextMenuStrip{BackColor=Color.FromArgb(35,38,47),ForeColor=ForeColor,Renderer=new ToolStripProfessionalRenderer(new DarkColors())};context.Items.Add(Item("Iniciar / continuar",()=>StartSelected(),Keys.None));context.Items.Add(Item("Pausar",()=>PauseSelected(),Keys.None));context.Items.Add(Item("Progresso e limite de velocidade",()=>Details(),Keys.None));context.Items.Add(Item("Abrir pasta",()=>OpenSelected(),Keys.None));context.Items.Add(Item("Converter arquivo…",()=>OpenConverter(),Keys.None));context.Items.Add(Item("Recortar arquivo…",()=>OpenClip(),Keys.None));context.Items.Add(Item("Excluir da lista",()=>RemoveSelected(),Keys.None));grid.ContextMenuStrip=context;split.Panel2.Controls.Add(grid);
+  var bottom=new StatusStrip{BackColor=Color.FromArgb(21,23,30),ForeColor=ForeColor,SizingGrip=false,Padding=new Padding(8,2,8,2),Renderer=new ToolStripProfessionalRenderer(new DarkColors())};status.Spring=true;status.TextAlign=ContentAlignment.MiddleLeft;bottom.Items.Add(status);bottom.Items.Add(new ToolStripStatusLabel("Nocturnal "+CurrentVersion){ForeColor=Accent});workspaceTabs=new TabControl{Dock=DockStyle.Fill,Padding=new Point(14,6),Font=new Font("Segoe UI",9,FontStyle.Bold)};var downloadTab=new TabPage("Downloads"){BackColor=BackColor,Font=new Font("Segoe UI",9),Padding=new Padding(0)};downloadTab.Controls.Add(split);clipTab=new TabPage("Recortar vídeo"){BackColor=BackColor,Font=new Font("Segoe UI",9)};workspaceTabs.TabPages.Add(downloadTab);workspaceTabs.TabPages.Add(clipTab);workspaceTabs.SelectedIndexChanged+=delegate{if(workspaceTabs.SelectedTab==clipTab)EnsureClip();else if(clipPanel!=null)clipPanel.PausePreview();};Controls.Add(workspaceTabs);Controls.Add(strip);Controls.Add(menu);Controls.Add(bottom);
   if(!preview)LoadQueue();RefreshRows();timer.Interval=750;timer.Tick+=delegate{RefreshRows();Schedule();ReadIncoming();if(++ticks%8==0)Save();};if(!preview)timer.Start();Shown+=delegate{try{int dark=1;DwmSetWindowAttribute(Handle,20,ref dark,4);}catch{}if(!preview&&!string.IsNullOrEmpty(initial))BeginInvoke((Action)(()=>Safe(()=>AddDialog(initial))));};FormClosing+=HandleClosing;FormClosed+=delegate{timer.Dispose();foreach(ToolStripItem item in strip.Items)if(item.Image!=null)item.Image.Dispose();};
  }
- ToolStripMenuItem Item(string label,Action action,Keys keys){var item=new ToolStripMenuItem(label){ForeColor=ForeColor,ShortcutKeys=keys};item.Click+=delegate{Safe(action);};return item;}
- ToolStripButton ActionButton(string label,int glyph,Action action){var b=new ToolStripButton(label){Image=Glyph(glyph),TextImageRelation=TextImageRelation.ImageAboveText,AutoSize=false,Size=new Size(77,65),Margin=new Padding(0),ToolTipText=label};b.Click+=delegate{Safe(action);};strip.Items.Add(b);return b;}
- static Bitmap Glyph(int id){var b=new Bitmap(32,32);using(var g=Graphics.FromImage(b)){g.SmoothingMode=SmoothingMode.AntiAlias;Color[] colors={Color.FromArgb(126,183,171),Color.Silver,Color.Silver,Color.Silver,Color.Silver,Color.FromArgb(174,143,189),Color.FromArgb(150,139,195),Color.FromArgb(127,170,198),Color.FromArgb(174,143,189),Color.FromArgb(192,177,126),Color.LightSteelBlue};using(var p=new Pen(colors[id],2)){if(id==10){g.DrawArc(p,3,3,25,25,205,145);g.DrawArc(p,3,3,25,25,25,145);g.DrawLines(p,new[]{new Point(21,3),new Point(28,6),new Point(25,13)});g.DrawLines(p,new[]{new Point(10,29),new Point(3,26),new Point(6,19)});}else if(id==0){g.DrawLine(p,16,3,16,29);g.DrawLine(p,3,16,29,16);}else if(id==1||id==2){g.DrawEllipse(p,2,2,28,28);if(id==1){g.DrawLine(p,16,7,16,24);g.DrawLines(p,new[]{new Point(9,17),new Point(16,24),new Point(23,17)});}else g.DrawRectangle(p,11,11,10,10);}else if(id==4){g.DrawRectangle(p,8,8,17,22);g.DrawLine(p,5,6,28,6);g.DrawLine(p,12,2,21,2);g.DrawLine(p,13,12,13,25);g.DrawLine(p,20,12,20,25);}else if(id==5){g.DrawRectangle(p,4,3,24,27);g.DrawLines(p,new[]{new Point(8,23),new Point(13,16),new Point(18,20),new Point(25,9)});}else if(id==6){g.DrawEllipse(p,4,4,24,24);g.DrawEllipse(p,11,11,10,10);for(int i=0;i<8;i++){double a=i*Math.PI/4;g.DrawLine(p,(float)(16+12*Math.Cos(a)),(float)(16+12*Math.Sin(a)),(float)(16+16*Math.Cos(a)),(float)(16+16*Math.Sin(a)));}}else if(id==9){g.DrawLines(p,new[]{new Point(2,27),new Point(2,7),new Point(13,7),new Point(16,11),new Point(30,11),new Point(27,27),new Point(2,27)});}else{g.DrawRectangle(p,4,3,18,24);g.DrawRectangle(p,9,8,18,23);if(id==7)g.DrawLines(p,new[]{new Point(13,20),new Point(18,26),new Point(24,18)});else{g.DrawLine(p,14,15,14,25);g.DrawLine(p,21,15,21,25);}}}}return b;}
+ ToolStripMenuItem Item(string label,Action action,Keys keys){var item=new ToolStripMenuItem(label){ForeColor=ForeColor,ShortcutKeys=keys,Padding=new Padding(6,3,6,3)};item.Click+=delegate{Safe(action);};return item;}
+ ToolStripSeparator Sep(){return new ToolStripSeparator{Margin=new Padding(4,8,4,8)};}
+ ToolStripButton ActionButton(string label,int glyph,Action action){var b=new ToolStripButton(label){Image=Glyph(glyph),TextImageRelation=TextImageRelation.ImageAboveText,AutoSize=false,Size=new Size(66,70),Margin=new Padding(1,2,1,2),ForeColor=ForeColor,ToolTipText=label};b.Click+=delegate{Safe(action);};strip.Items.Add(b);return b;}
+ static Bitmap Glyph(int id){var b=new Bitmap(32,32);using(var g=Graphics.FromImage(b)){g.SmoothingMode=SmoothingMode.AntiAlias;Color[] colors={Color.FromArgb(126,183,171),Color.Silver,Color.Silver,Color.Silver,Color.Silver,Color.FromArgb(174,143,189),Color.FromArgb(150,139,195),Color.FromArgb(127,170,198),Color.FromArgb(174,143,189),Color.FromArgb(192,177,126),Color.LightSteelBlue,Color.FromArgb(126,203,188)};using(var p=new Pen(colors[id],2)){if(id==11){g.DrawArc(p,4,4,24,24,120,300);g.DrawLines(p,new[]{new Point(24,2),new Point(28,9),new Point(20,9)});g.DrawLine(p,16,11,16,22);g.DrawLines(p,new[]{new Point(11,17),new Point(16,22),new Point(21,17)});}else if(id==10){g.DrawArc(p,3,3,25,25,205,145);g.DrawArc(p,3,3,25,25,25,145);g.DrawLines(p,new[]{new Point(21,3),new Point(28,6),new Point(25,13)});g.DrawLines(p,new[]{new Point(10,29),new Point(3,26),new Point(6,19)});}else if(id==0){g.DrawLine(p,16,3,16,29);g.DrawLine(p,3,16,29,16);}else if(id==1||id==2){g.DrawEllipse(p,2,2,28,28);if(id==1){g.DrawLine(p,16,7,16,24);g.DrawLines(p,new[]{new Point(9,17),new Point(16,24),new Point(23,17)});}else g.DrawRectangle(p,11,11,10,10);}else if(id==4){g.DrawRectangle(p,8,8,17,22);g.DrawLine(p,5,6,28,6);g.DrawLine(p,12,2,21,2);g.DrawLine(p,13,12,13,25);g.DrawLine(p,20,12,20,25);}else if(id==5){g.DrawRectangle(p,4,3,24,27);g.DrawLines(p,new[]{new Point(8,23),new Point(13,16),new Point(18,20),new Point(25,9)});}else if(id==6){g.DrawEllipse(p,4,4,24,24);g.DrawEllipse(p,11,11,10,10);for(int i=0;i<8;i++){double a=i*Math.PI/4;g.DrawLine(p,(float)(16+12*Math.Cos(a)),(float)(16+12*Math.Sin(a)),(float)(16+16*Math.Cos(a)),(float)(16+16*Math.Sin(a)));}}else if(id==9){g.DrawLines(p,new[]{new Point(2,27),new Point(2,7),new Point(13,7),new Point(16,11),new Point(30,11),new Point(27,27),new Point(2,27)});}else{g.DrawRectangle(p,4,3,18,24);g.DrawRectangle(p,9,8,18,23);if(id==7)g.DrawLines(p,new[]{new Point(13,20),new Point(18,26),new Point(24,18)});else{g.DrawLine(p,14,15,14,25);g.DrawLine(p,21,15,21,25);}}}}return b;}
  void Safe(Action action){try{action();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Nocturnal",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}
+ // Botão Atualizar: consulta a release mais recente no GitHub e, havendo versão
+ // nova, abre o download do atualizador no navegador. Nunca baixa nem executa
+ // binário automaticamente: o usuário vê a página da release e o atualizador
+ // exige fechar o Nocturnal antes de instalar, então executar daqui falharia.
+ async void CheckForUpdates(){
+  if(checkingUpdate||closing||IsDisposed)return;
+  checkingUpdate=true;updateButton.Enabled=false;updateButton.Text="Verificando";
+  try{
+   try{ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12|(SecurityProtocolType)12288;}catch{} // TLS 1.2 + 1.3
+   string json;
+   using(var client=new HttpClient()){
+    client.Timeout=TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Nocturnal/"+CurrentVersion+" (+https://github.com/yuri434/nocturnal)");
+    client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+    json=await client.GetStringAsync("https://api.github.com/repos/yuri434/nocturnal/releases/latest");
+   }
+   if(IsDisposed)return;
+   var data=new JavaScriptSerializer{MaxJsonLength=4*1024*1024}.Deserialize<Dictionary<string,object>>(json);
+   object tagValue;string tag=data!=null&&data.TryGetValue("tag_name",out tagValue)?tagValue as string:null;
+   if(string.IsNullOrWhiteSpace(tag))throw new Exception("Resposta inesperada do GitHub (sem tag_name).");
+   string latest=NormalizeVersion(tag);
+   if(CompareVersion(latest,CurrentVersion)<=0){
+    MessageBox.Show(this,"Você já está na versão mais recente do Nocturnal ("+CurrentVersion+").","Atualizar",MessageBoxButtons.OK,MessageBoxIcon.Information);
+    return;
+   }
+   string url=FindUpdateAsset(data,latest)??"https://github.com/yuri434/nocturnal/releases/latest";
+   DialogResult answer=MessageBox.Show(this,"Há uma nova versão do Nocturnal: "+latest+" (você está na "+CurrentVersion+").\n\nDeseja abrir o download do atualizador no navegador?\nDepois de baixar, feche o Nocturnal e execute o arquivo Nocturnal-"+latest+".exe; ele cria backup e preserva a fila e as ferramentas.","Atualização disponível",MessageBoxButtons.YesNo,MessageBoxIcon.Information);
+   if(answer==DialogResult.Yes)Process.Start(url);
+  }catch(Exception ex){
+   if(!IsDisposed)MessageBox.Show(this,"Não foi possível verificar atualizações agora.\nConfira sua conexão com a internet e tente de novo.\n\nDetalhe: "+ex.Message,"Atualizar",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+  }finally{
+   checkingUpdate=false;
+   if(!IsDisposed&&updateButton!=null){updateButton.Enabled=true;updateButton.Text="Atualizar";}
+  }
+ }
+ static string FindUpdateAsset(Dictionary<string,object> data,string latest){
+  object assetsValue;var assets=data!=null&&data.TryGetValue("assets",out assetsValue)?assetsValue as System.Collections.IEnumerable:null;
+  if(assets==null)return null;
+  string fallback=null;
+  foreach(object entry in assets){
+   var asset=entry as Dictionary<string,object>;if(asset==null)continue;
+   object nameValue,urlValue;
+   string name=asset.TryGetValue("name",out nameValue)?nameValue as string:null;
+   string url=asset.TryGetValue("browser_download_url",out urlValue)?urlValue as string:null;
+   if(name==null||url==null||!url.StartsWith("https://github.com/yuri434/nocturnal/releases/download/",StringComparison.Ordinal))continue;
+   if(string.Equals(name,"Nocturnal-"+latest+".exe",StringComparison.OrdinalIgnoreCase))return url;
+   if(fallback==null&&name.StartsWith("Nocturnal-",StringComparison.OrdinalIgnoreCase)&&name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))fallback=url;
+  }
+  return fallback;
+ }
+ static string NormalizeVersion(string tag){
+  var parts=VersionParts(tag);int count=parts.Length;
+  while(count>2&&parts[count-1]==0)count--;
+  return string.Join(".",parts.Take(count).Select(x=>x.ToString()).ToArray());
+ }
+ static int CompareVersion(string a,string b){
+  int[] x=VersionParts(a),y=VersionParts(b);
+  for(int i=0;i<Math.Max(x.Length,y.Length);i++){int d=(i<x.Length?x[i]:0)-(i<y.Length?y[i]:0);if(d!=0)return d;}
+  return 0;
+ }
+ static int[] VersionParts(string version){
+  var parts=(version??"").Trim().TrimStart('v','V').Split('.');var result=new int[parts.Length];
+  for(int i=0;i<parts.Length;i++){int n=0;foreach(char c in parts[i]){if(c<'0'||c>'9')break;n=n*10+(c-'0');}result[i]=n;}
+  return result;
+ }
  IEnumerable<Job> Selected(){return grid.SelectedRows.Cast<DataGridViewRow>().Select(x=>x.Tag as Job).Where(x=>x!=null).ToArray();}
  void UpdateActions(){var selection=Selected().ToList();startButton.Enabled=selection.Any(x=>!x.Running&&x.Status!="Concluído");pauseButton.Enabled=selection.Any(x=>x.Running||x.Status=="Na fila");removeButton.Enabled=selection.Count>0&&selection.All(x=>!x.Running);detailsButton.Enabled=selection.Count==1;}
  void SelectFilter(string name){foreach(TreeNode n in tree.Nodes){if(n.Text==name){tree.SelectedNode=n;return;}}}
