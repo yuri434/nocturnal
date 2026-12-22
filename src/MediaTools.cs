@@ -31,10 +31,10 @@ public static class MediaTools
  public static List<string> Missing(IEnumerable<string> needed)
  {
   var missing = new List<string>();
-  foreach (string name in needed)
+  foreach (string toolName in needed)
   {
-   string path = Path.Combine(ToolsDir, name);
-   if (!File.Exists(path) || new FileInfo(path).Length == 0) missing.Add(name);
+   string toolPath = Path.Combine(ToolsDir, toolName);
+   if (!File.Exists(toolPath) || new FileInfo(toolPath).Length == 0) missing.Add(toolName);
   }
   return missing;
  }
@@ -154,11 +154,11 @@ public static class MediaTools
   {
    foreach (var entry in archive.Entries)
    {
-    string name = Path.GetFileName(entry.FullName);
-    if (!string.Equals(name, "ffmpeg.exe", StringComparison.OrdinalIgnoreCase)
-     && !string.Equals(name, "ffprobe.exe", StringComparison.OrdinalIgnoreCase)) continue;
+    string entryName = Path.GetFileName(entry.FullName);
+    if (!string.Equals(entryName, "ffmpeg.exe", StringComparison.OrdinalIgnoreCase)
+     && !string.Equals(entryName, "ffprobe.exe", StringComparison.OrdinalIgnoreCase)) continue;
     // Só extrai os dois executáveis, pelo nome, sem confiar no caminho do ZIP.
-    entry.ExtractToFile(Path.Combine(extractDir, name.ToLowerInvariant()), true);
+    entry.ExtractToFile(Path.Combine(extractDir, entryName.ToLowerInvariant()), true);
    }
   }
  }
@@ -169,11 +169,11 @@ public static class MediaTools
   else File.Move(source, destination);
  }
 
- static string ProbeVersion(string name)
+ static string ProbeVersion(string toolName)
  {
-  string exe = Path.Combine(ToolsDir, name);
+  string exe = Path.Combine(ToolsDir, toolName);
   if (!File.Exists(exe)) return null;
-  string args = name == "yt-dlp.exe" ? "--version" : "-version";
+  string args = toolName == "yt-dlp.exe" ? "--version" : "-version";
   try
   {
    using (var p = new Process())
@@ -190,8 +190,8 @@ public static class MediaTools
     p.StandardError.ReadToEnd();
     if (!p.WaitForExit(20000)) { try { p.Kill(); } catch { } return null; }
     if (p.ExitCode != 0) return null;
-    string first = (output ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-    return first.Length > 0 ? first[0].Trim() : "versão não informada";
+    string[] outputLines = (output ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+    return outputLines.Length > 0 ? outputLines[0].Trim() : "versão não informada";
    }
   }
   catch { return null; }
@@ -203,7 +203,7 @@ public class MediaToolsDialog : Form
  readonly string[] needed;
  readonly bool updateAll;
  Label message, status;
- ProgressBar progress;
+ DarkProgressBar progress;
  Button downloadButton, closeButton;
  CancellationTokenSource cancellation;
  bool busy, finished;
@@ -213,7 +213,8 @@ public class MediaToolsDialog : Form
   this.needed = needed;
   this.updateAll = updateAll;
   Text = "Nocturnal — Ferramentas de mídia";
-  ClientSize = new Size(560, 300);
+  ClientSize = new Size(580, 318);
+  MinimumSize = new Size(580, 318);
   FormBorderStyle = FormBorderStyle.FixedDialog;
   MaximizeBox = false;
   MinimizeBox = false;
@@ -236,16 +237,16 @@ public class MediaToolsDialog : Form
     + "Posso baixar automaticamente das fontes oficiais no GitHub (yt-dlp e FFmpeg-Builds) "
     + "para a pasta tools, ao lado do Nocturnal.exe. O pacote do FFmpeg é grande (dezenas de MB). "
     + "Nada é baixado nem executado sem a sua confirmação.";
-  message = new Label { Text = intro, Left = 16, Top = 14, Width = 528, Height = 150 };
+  message = new Label { Text = intro, Left = 18, Top = 16, Width = 544, Height = 154, ForeColor = NocturnalTheme.Muted };
   Controls.Add(message);
-  progress = new ProgressBar { Left = 16, Top = 172, Width = 528, Height = 16, Visible = false };
+  progress = new DarkProgressBar { Left = 18, Top = 180, Width = 544, Height = 16, Visible = false };
   Controls.Add(progress);
-  status = new Label { Left = 16, Top = 196, Width = 528, Height = 44, Text = "" };
+  status = new Label { Left = 18, Top = 206, Width = 544, Height = 44, Text = "", ForeColor = NocturnalTheme.Accent };
   Controls.Add(status);
-  downloadButton = TransferWindow.Button(updateAll ? "Baixar/atualizar" : "Baixar ferramentas", 296, 254, 150);
+  downloadButton = TransferWindow.PrimaryButton(updateAll ? "Baixar/atualizar" : "Baixar ferramentas", 306, 266, 158);
   downloadButton.Click += async delegate { await StartDownload(); };
   Controls.Add(downloadButton);
-  closeButton = TransferWindow.Button(updateAll ? "Fechar" : "Agora não", 458, 254, 86);
+  closeButton = TransferWindow.Button(updateAll ? "Fechar" : "Agora não", 474, 266, 88);
   closeButton.Click += delegate { if (busy) { cancellation.Cancel(); closeButton.Enabled = false; status.Text = "Cancelando…"; } else Close(); };
   Controls.Add(closeButton);
   AcceptButton = downloadButton;
@@ -254,6 +255,7 @@ public class MediaToolsDialog : Form
   {
    if (busy) { e.Cancel = true; cancellation.Cancel(); }
   };
+  TransferWindow.FinishStyle(this);
  }
 
  async Task StartDownload()

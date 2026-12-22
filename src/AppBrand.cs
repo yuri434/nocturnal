@@ -8,4 +8,5 @@ public static class AppBrand {
  static readonly Icon logo=Read();
  static Icon Read(){using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("logo")){return stream==null?SystemIcons.Application:new Icon(stream,new Size(32,32));}}
  public static void Apply(Form form){form.Icon=logo;}
+ public static Bitmap LogoBitmap(){try{return logo.ToBitmap();}catch{return SystemIcons.Application.ToBitmap();}}
 }
