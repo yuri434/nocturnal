@@ -25,7 +25,8 @@ public static class NocturnalTheme
  public static readonly Color Success = Color.FromArgb(105, 219, 169);
  public static readonly Color Warning = Color.FromArgb(250, 199, 102);
  public static readonly Color Danger = Color.FromArgb(255, 128, 128);
- public static readonly Color Selection = Color.FromArgb(35, 99, 113);
+ public static readonly Color Selection = Color.FromArgb(46, 64, 84);
+ public static readonly Color Track = Color.FromArgb(78, 86, 106);
 
  [DllImport("dwmapi.dll")]
  static extern int DwmSetWindowAttribute(IntPtr handle, int attribute, ref int value, int size);
@@ -236,6 +237,10 @@ public class DarkTabControl : TabControl
 {
  public DarkTabControl()
  {
+  // UserPaint é o que elimina a faixa branca: sem ele o Windows desenha o
+  // fundo da área das abas com o tema claro, ignorando BackColor/OnPaint.
+  SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+           ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
   DrawMode = TabDrawMode.OwnerDrawFixed;
   SizeMode = TabSizeMode.Fixed;
   ItemSize = new Size(150, 34);
@@ -245,28 +250,39 @@ public class DarkTabControl : TabControl
   Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
  }
 
+ protected override void OnSelectedIndexChanged(EventArgs e)
+ {
+  base.OnSelectedIndexChanged(e);
+  Invalidate();
+ }
+
  protected override void OnPaint(PaintEventArgs e)
  {
   e.Graphics.Clear(NocturnalTheme.Background);
-  base.OnPaint(e);
+  e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+  Rectangle page = DisplayRectangle;
+  page.Inflate(3, 3);
+  using (SolidBrush brush = new SolidBrush(NocturnalTheme.Background))
+   e.Graphics.FillRectangle(brush, page);
+  using (Pen pen = new Pen(NocturnalTheme.Border))
+   e.Graphics.DrawRectangle(pen, page.X, page.Y, Math.Max(1, page.Width - 1), Math.Max(1, page.Height - 1));
+  for (int i = 0; i < TabPages.Count; i++) DrawTab(e.Graphics, i);
  }
 
- protected override void OnDrawItem(DrawItemEventArgs e)
+ void DrawTab(Graphics graphics, int index)
  {
-  if (e.Index < 0 || e.Index >= TabPages.Count) return;
-  bool selected = e.Index == SelectedIndex;
-  Rectangle bounds = GetTabRect(e.Index);
+  bool selected = index == SelectedIndex;
+  Rectangle bounds = GetTabRect(index);
   bounds.Inflate(-2, -2);
-  e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
   NocturnalTheme.RoundedRectangle(
-   e.Graphics,
+   graphics,
    bounds,
    7,
    selected ? NocturnalTheme.AccentDark : NocturnalTheme.SurfaceRaised,
    selected ? NocturnalTheme.Accent : NocturnalTheme.Border);
   TextRenderer.DrawText(
-   e.Graphics,
-   TabPages[e.Index].Text,
+   graphics,
+   TabPages[index].Text,
    Font,
    bounds,
    selected ? Color.White : NocturnalTheme.Muted,
@@ -332,7 +348,7 @@ public class DarkProgressBar : ProgressBar
   e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
   Rectangle bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
   NocturnalTheme.RoundedRectangle(e.Graphics, bounds, Math.Min(7, bounds.Height / 2),
-   NocturnalTheme.Input, NocturnalTheme.Border);
+   NocturnalTheme.Track, NocturnalTheme.Border);
 
   Rectangle fill = Rectangle.Inflate(bounds, -2, -2);
   if (fill.Width <= 0 || fill.Height <= 0) return;
