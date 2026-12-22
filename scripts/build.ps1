@@ -5,10 +5,10 @@ if (!(Test-Path -LiteralPath $compiler)) { $compiler = Join-Path $env:WINDIR 'Mi
 if (!(Test-Path -LiteralPath $compiler)) { throw '.NET Framework C# compiler not found.' }
 $dist = Join-Path $projectRoot 'dist'
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
-$sourceFiles = @('Engine.cs','ClassicWindow.cs','TransferFeatures.cs','CategoryFolders.cs','AppBrand.cs','DownloadErrors.cs','MediaConverter.cs','DownloadNames.cs','VideoClipPanel.cs','MediaDownloadProgress.cs') | ForEach-Object { Join-Path $projectRoot ('src\' + $_) }
+$sourceFiles = @('Engine.cs','ClassicWindow.cs','TransferFeatures.cs','CategoryFolders.cs','AppBrand.cs','DownloadErrors.cs','MediaConverter.cs','DownloadNames.cs','VideoClipPanel.cs','MediaDownloadProgress.cs','MediaTools.cs') | ForEach-Object { Join-Path $projectRoot ('src\' + $_) }
 $icon = Join-Path $projectRoot 'assets\nocturnal.ico'
 $output = Join-Path $dist 'Nocturnal.exe'
-& $compiler /nologo /target:winexe /main:Program "/out:$output" "/win32icon:$icon" "/resource:$icon,logo" /r:Microsoft.CSharp.dll /r:System.Net.Http.dll /r:System.Web.Extensions.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll @sourceFiles
+& $compiler /nologo /target:winexe /main:Program "/out:$output" "/win32icon:$icon" "/resource:$icon,logo" /r:Microsoft.CSharp.dll /r:System.Net.Http.dll /r:System.Web.Extensions.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll @sourceFiles
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 Copy-Item -LiteralPath $icon -Destination (Join-Path $dist 'nocturnal.ico') -Force
 Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\logo.png') -Destination (Join-Path $dist 'nocturnal.png') -Force

@@ -350,10 +350,13 @@ public class Engine
 
 	private static async Task VideoAttempt(Job j, CancellationToken ct, string extra)
 	{
-		string tools = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools");
+		string tools = MediaTools.ToolsDir;
+		var missingTools = MediaTools.Missing(MediaTools.All);
+		if (missingTools.Count > 0) throw new FileNotFoundException(MediaTools.MissingMessage(missingTools));
+		string deno = Path.Combine(tools, "deno.exe");
 		ProcessStartInfo info = new ProcessStartInfo(Path.Combine(tools, "yt-dlp.exe"))
 		{
-			Arguments = "--ignore-config --no-playlist --newline --no-colors --continue --windows-filenames --no-overwrites --socket-timeout 20 --js-runtimes " + Quote("deno:" + Path.Combine(tools, "deno.exe")) + " --ffmpeg-location " + Quote(tools) + " -N 8 " + (j.LimitKBps > 0 ? " --limit-rate " + j.LimitKBps + "K " : "") + MediaOptions(j) + MediaDownloadProgress.Options(j) + ClipRange.Options(j) + " -o " + Quote(OutputTemplate(j)) + extra + " -- " + Quote(j.Url),
+			Arguments = "--ignore-config --no-playlist --newline --no-colors --continue --windows-filenames --no-overwrites --socket-timeout 20 " + (File.Exists(deno) ? "--js-runtimes " + Quote("deno:" + deno) + " " : "") + "--ffmpeg-location " + Quote(tools) + " -N 8 " + (j.LimitKBps > 0 ? " --limit-rate " + j.LimitKBps + "K " : "") + MediaOptions(j) + MediaDownloadProgress.Options(j) + ClipRange.Options(j) + " -o " + Quote(OutputTemplate(j)) + extra + " -- " + Quote(j.Url),
 			UseShellExecute = false,
 			CreateNoWindow = true,
 			RedirectStandardOutput = true,

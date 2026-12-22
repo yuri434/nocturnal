@@ -32,7 +32,7 @@ Os formatos de saída são MP4, MKV, WebM, MP3, M4A, WAV, FLAC e OGG. É possív
 
 ## Instalação
 
-Para reparar ou atualizar uma instalação, baixe **Nocturnal-0.27.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal e execute o atualizador. Ele funciona mesmo se `Nocturnal.exe` tiver sido removido e cria um backup antes de substituir o aplicativo. A fila e as ferramentas existentes são preservadas.
+Para reparar ou atualizar uma instalação, baixe **Nocturnal-0.28.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal e execute o atualizador. Ele funciona mesmo se `Nocturnal.exe` tiver sido removido e cria um backup antes de substituir o aplicativo. A fila e as ferramentas existentes são preservadas.
 
 Na janela principal, o botão **Atualizar** verifica se há uma versão nova no GitHub e, se houver, abre o download do atualizador no navegador. Depois de baixar, feche o Nocturnal e execute o arquivo baixado.
 
@@ -47,13 +47,13 @@ O primeiro comando compila o aplicativo. O segundo instala o Nocturnal, cria os 
 
 ### Vídeos e MP3
 
-Para usar essas funções, coloque os executáveis abaixo em uma pasta chamada `tools`, ao lado de `Nocturnal.exe`:
+Na primeira vez que você baixar vídeo/MP3, converter ou recortar, o Nocturnal oferece baixar automaticamente as ferramentas abaixo para a pasta `tools`, ao lado de `Nocturnal.exe`, direto das fontes oficiais no GitHub. Você também pode baixar ou atualizar quando quiser em **Opções → Baixar/atualizar ferramentas**. Se preferir, coloque os executáveis manualmente na pasta `tools`:
 
 - `yt-dlp.exe` — [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 - `ffmpeg.exe` e `ffprobe.exe` — [FFmpeg Builds](https://github.com/yt-dlp/FFmpeg-Builds)
 - `deno.exe` — [Deno](https://github.com/denoland/deno)
 
-Essas ferramentas são baixadas separadamente. Para baixar arquivos comuns por HTTP/HTTPS, elas não são necessárias.
+O `deno.exe` é opcional e só é usado se estiver na pasta `tools`. Para baixar arquivos comuns por HTTP/HTTPS, elas não são necessárias.
 
 ## Extensão para Firefox
 
