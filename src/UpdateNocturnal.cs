@@ -15,7 +15,7 @@ using Microsoft.Win32;
 // e registra tudo em %LOCALAPPDATA%\Nocturnal\install.log.
 class UpdateNocturnal
 {
-    const string Version = "0.33";
+    const string Version = "0.34";
     static string logPath;
 
     static void Log(string message)
@@ -91,10 +91,15 @@ class UpdateNocturnal
     static int Main(string[] args)
     {
         bool quiet = false;
+        bool reopen = false;
+        int waitPid = 0;
         string rootArg = null;
         foreach (string arg in args)
         {
             if (arg == "/quiet") quiet = true;
+            else if (arg == "/reopen") reopen = true;
+            else if (arg.StartsWith("/waitpid="))
+                int.TryParse(arg.Substring("/waitpid=".Length), out waitPid);
             else if (rootArg == null) rootArg = arg;
         }
 
@@ -128,6 +133,27 @@ class UpdateNocturnal
                         "Nocturnal " + Version, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return 2;
                 }
+            }
+
+            // Atualização de dentro do app: espera o Nocturnal fechar (ele
+            // pausa os downloads e salva a fila) antes de substituir os arquivos.
+            if (waitPid > 0)
+            {
+                Log("Aguardando o Nocturnal (PID " + waitPid + ") fechar para atualizar.");
+                DateTime deadline = DateTime.Now.AddMinutes(5);
+                while (DateTime.Now < deadline)
+                {
+                    bool alive;
+                    try
+                    {
+                        using (Process previous = Process.GetProcessById(waitPid))
+                            alive = !previous.HasExited;
+                    }
+                    catch (ArgumentException) { alive = false; }
+                    if (!alive) break;
+                    System.Threading.Thread.Sleep(250);
+                }
+                Log("Processo anterior encerrado; seguindo com a atualização.");
             }
 
             int self = Process.GetCurrentProcess().Id;
@@ -231,7 +257,9 @@ class UpdateNocturnal
                     "\nClique em OK para abrir o Nocturnal agora.";
                 MessageBox.Show(message, "Nocturnal " + Version,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
-
+            }
+            if (!quiet || reopen)
+            {
                 var start = new ProcessStartInfo(exe) { WorkingDirectory = root, UseShellExecute = true };
                 Process app = Process.Start(start);
                 if (app == null) throw new Exception("O Windows não conseguiu abrir " + exe + ".");
@@ -249,7 +277,25 @@ class UpdateNocturnal
         catch (Exception ex)
         {
             Log("ERRO: " + ex);
-            if (!quiet)
+            if (reopen)
+            {
+                // Atualização de dentro do app: se falhar, tenta reabrir o
+                // Nocturnal anterior para o usuário não ficar sem programa.
+                try
+                {
+                    bool running = false;
+                    foreach (Process process in Process.GetProcessesByName("Nocturnal"))
+                        if (process.Id != Process.GetCurrentProcess().Id) running = true;
+                    if (!running && File.Exists(exe))
+                    {
+                        Process.Start(new ProcessStartInfo(exe)
+                            { WorkingDirectory = root, UseShellExecute = true });
+                        Log("Nocturnal anterior reaberto após a falha.");
+                    }
+                }
+                catch (Exception reopenError) { Log("Falha ao reabrir o Nocturnal anterior: " + reopenError); }
+            }
+            if (!quiet || reopen)
             {
                 try
                 {

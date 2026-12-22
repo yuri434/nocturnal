@@ -71,7 +71,7 @@ public class MainForm:Form {
  readonly string state=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nocturnal","queue.json");
  string root=CategoryFolders.LoadRoot(),filter="Todos os downloads";int maximum=QueueOptions.LoadMaximum(),ticks;bool stopped,closing,allowClose,adding,preview;string initial;
  ToolStripButton startButton,pauseButton,removeButton,detailsButton,updateButton;bool checkingUpdate;
- public const string CurrentVersion="0.33";
+ public const string CurrentVersion="0.34";
  static readonly Color Accent=NocturnalTheme.Accent;static readonly Font GridBoldFont=new Font("Segoe UI",9.5F,FontStyle.Bold);ConverterWindow converterWindow;TabControl workspaceTabs;TabPage clipTab;VideoClipPanel clipPanel;
  [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int n);
  public MainForm(string url):this(url,false){}
@@ -80,13 +80,13 @@ public class MainForm:Form {
   var tasks=new ToolStripMenuItem("Tarefas");tasks.DropDownItems.Add(Item("Adicionar novo download…",()=>AddDialog(null),Keys.Control|Keys.N));tasks.DropDownItems.Add(Item("Abrir pasta de downloads",()=>OpenRoot(),Keys.None));tasks.DropDownItems.Add(new ToolStripSeparator());tasks.DropDownItems.Add(Item("Sair",()=>Close(),Keys.Alt|Keys.F4));menu.Items.Add(tasks);
   var downloads=new ToolStripMenuItem("Downloads");downloads.DropDownItems.Add(Item("Iniciar selecionado",()=>StartSelected(),Keys.Control|Keys.R));downloads.DropDownItems.Add(Item("Pausar selecionado",()=>PauseSelected(),Keys.Control|Keys.P));downloads.DropDownItems.Add(Item("Progresso",()=>Details(),Keys.None));downloads.DropDownItems.Add(new ToolStripSeparator());downloads.DropDownItems.Add(Item("Iniciar fila",()=>StartQueue(),Keys.None));downloads.DropDownItems.Add(Item("Parar fila",()=>StopQueue(),Keys.None));downloads.DropDownItems.Add(Item("Excluir da lista",()=>RemoveSelected(),Keys.Delete));menu.Items.Add(downloads);
   var view=new ToolStripMenuItem("Visualizar");view.DropDownItems.Add(Item("Todos os downloads",()=>SelectFilter("Todos os downloads"),Keys.None));view.DropDownItems.Add(Item("Incompletos",()=>SelectFilter("Incompletos"),Keys.None));view.DropDownItems.Add(Item("Completos",()=>SelectFilter("Completos"),Keys.None));menu.Items.Add(view);var toolsMenu=new ToolStripMenuItem("Ferramentas");toolsMenu.DropDownItems.Add(Item("Converter vídeo e áudio…",()=>OpenConverter(),Keys.Control|Keys.K));toolsMenu.DropDownItems.Add(Item("Recortar vídeo local…",()=>OpenClip(),Keys.Control|Keys.Shift|Keys.K));toolsMenu.DropDownItems.Add(new ToolStripSeparator());toolsMenu.DropDownItems.Add(Item("Baixar/atualizar ferramentas…",()=>MediaTools.ShowManager(this),Keys.None));menu.Items.Add(toolsMenu);
-  var options=new ToolStripMenuItem("Opções");options.DropDownItems.Add(Item("Fila e downloads simultâneos…",()=>Options(),Keys.None));options.DropDownItems.Add(Item("Pasta de destino…",()=>ChooseRoot(),Keys.None));options.DropDownItems.Add(new ToolStripSeparator());options.DropDownItems.Add(Item("Baixar/atualizar ferramentas…",()=>MediaTools.ShowManager(this),Keys.None));options.DropDownItems.Add(Item("Verificar atualizações…",()=>CheckForUpdates(),Keys.None));menu.Items.Add(options);menu.Items.Add(Item("Ajuda",()=>MessageBox.Show(this,"Nocturnal "+CurrentVersion+"\n\nCtrl+N: novo download\nDuplo clique: progresso e limite de velocidade\nMP3 e resolução: janela Adicionar\nBotão Atualizar: verifica se há versão nova no GitHub\n\nNovos downloads são separados por tipo em subpastas.\nA extensão Firefox continua usando nocturnal://.\nSem animações, banners ou fontes externas.","Ajuda"),Keys.F1));MainMenuStrip=menu;
+  var options=new ToolStripMenuItem("Opções");options.DropDownItems.Add(Item("Fila e downloads simultâneos…",()=>Options(),Keys.None));options.DropDownItems.Add(Item("Pasta de destino…",()=>ChooseRoot(),Keys.None));options.DropDownItems.Add(new ToolStripSeparator());options.DropDownItems.Add(Item("Baixar/atualizar ferramentas…",()=>MediaTools.ShowManager(this),Keys.None));options.DropDownItems.Add(Item("Verificar atualizações…",()=>CheckForUpdates(),Keys.None));menu.Items.Add(options);menu.Items.Add(Item("Ajuda",()=>MessageBox.Show(this,"Nocturnal "+CurrentVersion+"\n\nCtrl+N: novo download\nDuplo clique: progresso e limite de velocidade\nMP3 e resolução: janela Adicionar\nBotão Atualizar: baixa e instala a versão nova dentro do próprio Nocturnal\n\nNovos downloads são separados por tipo em subpastas.\nA extensão Firefox continua usando nocturnal://.\nSem animações, banners ou fontes externas.","Ajuda"),Keys.F1));MainMenuStrip=menu;
   var header=new TableLayoutPanel{Dock=DockStyle.Top,Height=68,BackColor=NocturnalTheme.Surface,Padding=new Padding(14,8,14,8),ColumnCount=3,RowCount=1};header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,54));header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
   var logoBox=new PictureBox{Image=AppBrand.LogoBitmap(),SizeMode=PictureBoxSizeMode.Zoom,Width=48,Height=48,Margin=new Padding(0,2,10,2)};header.Controls.Add(logoBox,0,0);
   var titleBox=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,Margin=Padding.Empty};titleBox.RowStyles.Add(new RowStyle(SizeType.Absolute,30));titleBox.RowStyles.Add(new RowStyle(SizeType.Absolute,20));titleBox.Controls.Add(new Label{Text="Nocturnal",Font=new Font("Segoe UI",18,FontStyle.Bold),ForeColor=NocturnalTheme.Text,AutoSize=true,Margin=Padding.Empty},0,0);titleBox.Controls.Add(new Label{Text="Baixar, clipar e converter sem complicação",Font=new Font("Segoe UI",9.5F),ForeColor=NocturnalTheme.Muted,AutoSize=true,Margin=Padding.Empty},0,1);header.Controls.Add(titleBox,1,0);
   var versionLabel=new Label{Text="v"+CurrentVersion,Font=new Font("Segoe UI",10,FontStyle.Bold),ForeColor=NocturnalTheme.Accent,BackColor=NocturnalTheme.Input,BorderStyle=BorderStyle.FixedSingle,TextAlign=ContentAlignment.MiddleCenter,Width=64,Height=30,Anchor=AnchorStyles.Right,Margin=new Padding(0,10,0,10)};header.Controls.Add(versionLabel,2,0);
   strip.Dock=DockStyle.Top;strip.GripStyle=ToolStripGripStyle.Hidden;strip.AutoSize=false;strip.Height=94;strip.BackColor=NocturnalTheme.Background;strip.ForeColor=ForeColor;strip.Font=new Font("Segoe UI",9);strip.Renderer=new ToolStripProfessionalRenderer(new DarkColors());strip.ImageScalingSize=new Size(34,34);strip.Padding=new Padding(10,6,10,6);
-  var addButton=ActionButton("Adicionar",0,()=>AddDialog(null));addButton.Width=92;addButton.BackColor=NocturnalTheme.AccentDark;addButton.ForeColor=Color.White;addButton.Font=new Font("Segoe UI",10,FontStyle.Bold);addButton.ToolTipText="Adicionar novo download (Ctrl+N)";startButton=ActionButton("Iniciar",1,()=>StartSelected());pauseButton=ActionButton("Parar",2,()=>PauseSelected());ActionButton("Parar todos",3,()=>StopQueue());strip.Items.Add(Sep());removeButton=ActionButton("Excluir",4,()=>RemoveSelected());detailsButton=ActionButton("Progresso",5,()=>Details());strip.Items.Add(Sep());ActionButton("Opções",6,()=>Options());ActionButton("Iniciar fila",7,()=>StartQueue());ActionButton("Parar fila",8,()=>StopQueue());ActionButton("Abrir pasta",9,()=>OpenSelected());ActionButton("Converter",10,()=>OpenConverter());strip.Items.Add(Sep());updateButton=ActionButton("Atualizar",11,()=>CheckForUpdates());updateButton.Width=82;updateButton.BackColor=NocturnalTheme.SurfaceRaised;updateButton.ForeColor=Accent;updateButton.Font=new Font("Segoe UI",9.5F,FontStyle.Bold);updateButton.ToolTipText="Verificar se há uma versão nova do Nocturnal";
+  var addButton=ActionButton("Adicionar",0,()=>AddDialog(null));addButton.Width=92;addButton.BackColor=NocturnalTheme.AccentDark;addButton.ForeColor=Color.White;addButton.Font=new Font("Segoe UI",10,FontStyle.Bold);addButton.ToolTipText="Adicionar novo download (Ctrl+N)";startButton=ActionButton("Iniciar",1,()=>StartSelected());pauseButton=ActionButton("Parar",2,()=>PauseSelected());ActionButton("Parar todos",3,()=>StopQueue());strip.Items.Add(Sep());removeButton=ActionButton("Excluir",4,()=>RemoveSelected());detailsButton=ActionButton("Progresso",5,()=>Details());strip.Items.Add(Sep());ActionButton("Opções",6,()=>Options());ActionButton("Iniciar fila",7,()=>StartQueue());ActionButton("Parar fila",8,()=>StopQueue());ActionButton("Abrir pasta",9,()=>OpenSelected());ActionButton("Converter",10,()=>OpenConverter());strip.Items.Add(Sep());updateButton=ActionButton("Atualizar",11,()=>CheckForUpdates());updateButton.Width=82;updateButton.BackColor=NocturnalTheme.SurfaceRaised;updateButton.ForeColor=Accent;updateButton.Font=new Font("Segoe UI",9.5F,FontStyle.Bold);updateButton.ToolTipText="Verificar, baixar e instalar a versão nova do Nocturnal";
   // SplitContainer nasce com ~150px de largura: definir Panel2MinSize grande
   // antes de dar tamanho real ao controle estoura SplitterDistance e derruba
   // a abertura. Tamanho primeiro, mínimos seguros depois, distância por último.
@@ -104,70 +104,22 @@ public class MainForm:Form {
  ToolStripButton ActionButton(string label,int glyph,Action action){var b=new ToolStripButton(label){Image=Glyph(glyph),TextImageRelation=TextImageRelation.ImageAboveText,AutoSize=false,Size=new Size(72,80),Margin=new Padding(2,2,2,2),ForeColor=ForeColor,ToolTipText=label};b.Click+=delegate{Safe(action);};strip.Items.Add(b);return b;}
  static Bitmap Glyph(int id){var b=new Bitmap(32,32);using(var g=Graphics.FromImage(b)){g.SmoothingMode=SmoothingMode.AntiAlias;Color[] colors={Color.White,Color.FromArgb(196,204,218),Color.FromArgb(196,204,218),Color.FromArgb(196,204,218),Color.FromArgb(232,150,150),Color.FromArgb(196,204,218),Color.FromArgb(196,204,218),Color.FromArgb(196,204,218),Color.FromArgb(196,204,218),Color.FromArgb(196,204,218),Color.FromArgb(183,168,245),Color.FromArgb(126,203,188)};using(var p=new Pen(colors[id],2.2F){StartCap=LineCap.Round,EndCap=LineCap.Round,LineJoin=LineJoin.Round}){if(id==11){g.DrawArc(p,4,4,24,24,120,300);g.DrawLines(p,new[]{new Point(24,2),new Point(28,9),new Point(20,9)});g.DrawLine(p,16,11,16,22);g.DrawLines(p,new[]{new Point(11,17),new Point(16,22),new Point(21,17)});}else if(id==10){g.DrawArc(p,3,3,25,25,205,145);g.DrawArc(p,3,3,25,25,25,145);g.DrawLines(p,new[]{new Point(21,3),new Point(28,6),new Point(25,13)});g.DrawLines(p,new[]{new Point(10,29),new Point(3,26),new Point(6,19)});}else if(id==0){g.DrawLine(p,16,3,16,29);g.DrawLine(p,3,16,29,16);}else if(id==1||id==2){g.DrawEllipse(p,2,2,28,28);if(id==1){g.DrawLine(p,16,7,16,24);g.DrawLines(p,new[]{new Point(9,17),new Point(16,24),new Point(23,17)});}else g.DrawRectangle(p,11,11,10,10);}else if(id==4){g.DrawRectangle(p,8,8,17,22);g.DrawLine(p,5,6,28,6);g.DrawLine(p,12,2,21,2);g.DrawLine(p,13,12,13,25);g.DrawLine(p,20,12,20,25);}else if(id==5){g.DrawRectangle(p,4,3,24,27);g.DrawLines(p,new[]{new Point(8,23),new Point(13,16),new Point(18,20),new Point(25,9)});}else if(id==6){g.DrawEllipse(p,4,4,24,24);g.DrawEllipse(p,11,11,10,10);for(int i=0;i<8;i++){double a=i*Math.PI/4;g.DrawLine(p,(float)(16+12*Math.Cos(a)),(float)(16+12*Math.Sin(a)),(float)(16+16*Math.Cos(a)),(float)(16+16*Math.Sin(a)));}}else if(id==9){g.DrawLines(p,new[]{new Point(2,27),new Point(2,7),new Point(13,7),new Point(16,11),new Point(30,11),new Point(27,27),new Point(2,27)});}else{g.DrawRectangle(p,4,3,18,24);g.DrawRectangle(p,9,8,18,23);if(id==7)g.DrawLines(p,new[]{new Point(13,20),new Point(18,26),new Point(24,18)});else{g.DrawLine(p,14,15,14,25);g.DrawLine(p,21,15,21,25);}}}}return b;}
  void Safe(Action action){try{action();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Nocturnal",MessageBoxButtons.OK,MessageBoxIcon.Warning);}}
- // Botão Atualizar: consulta a release mais recente no GitHub e, havendo versão
- // nova, abre o download do atualizador no navegador. Nunca baixa nem executa
- // binário automaticamente: o usuário vê a página da release e o atualizador
- // exige fechar o Nocturnal antes de instalar, então executar daqui falharia.
+ // Botão Atualizar: atualização dentro do próprio app (ver AppUpdater.cs).
+ // Baixa o instalador com progresso, verifica tamanho/SHA256, pergunta
+ // "Atualizar agora?" e, ao confirmar, o instalador espera este processo
+ // fechar (HandleClosing pausa os downloads e salva a fila), instala em
+ // silêncio e reabre o Nocturnal atualizado.
  async void CheckForUpdates(){
   if(checkingUpdate||closing||IsDisposed)return;
   checkingUpdate=true;updateButton.Enabled=false;updateButton.Text="Verificando";
   try{
-   try{ServicePointManager.SecurityProtocol|=SecurityProtocolType.Tls12|(SecurityProtocolType)12288;}catch{} // TLS 1.2 + 1.3
-   string json;
-   using(var client=new HttpClient()){
-    client.Timeout=TimeSpan.FromSeconds(15);
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Nocturnal/"+CurrentVersion+" (+https://github.com/yuri434/nocturnal)");
-    client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-    json=await client.GetStringAsync("https://api.github.com/repos/yuri434/nocturnal/releases/latest");
-   }
-   if(IsDisposed)return;
-   var data=new JavaScriptSerializer{MaxJsonLength=4*1024*1024}.Deserialize<Dictionary<string,object>>(json);
-   object tagValue;string tag=data!=null&&data.TryGetValue("tag_name",out tagValue)?tagValue as string:null;
-   if(string.IsNullOrWhiteSpace(tag))throw new Exception("Resposta inesperada do GitHub (sem tag_name).");
-   string latest=NormalizeVersion(tag);
-   if(CompareVersion(latest,CurrentVersion)<=0){
-    MessageBox.Show(this,"Você já está na versão mais recente do Nocturnal ("+CurrentVersion+").","Atualizar",MessageBoxButtons.OK,MessageBoxIcon.Information);
-    return;
-   }
-   string url=FindUpdateAsset(data,latest)??"https://github.com/yuri434/nocturnal/releases/latest";
-   DialogResult answer=MessageBox.Show(this,"Há uma nova versão do Nocturnal: "+latest+" (você está na "+CurrentVersion+").\n\nDeseja abrir o download do atualizador no navegador?\nDepois de baixar, feche o Nocturnal e execute o arquivo Nocturnal-"+latest+".exe; ele cria backup e preserva a fila e as ferramentas.","Atualização disponível",MessageBoxButtons.YesNo,MessageBoxIcon.Information);
-   if(answer==DialogResult.Yes)Process.Start(url);
+   await AppUpdater.RunAsync(this,()=>jobs.Any(j=>j.Running),delegate{Save();Close();});
   }catch(Exception ex){
-   if(!IsDisposed)MessageBox.Show(this,"Não foi possível verificar atualizações agora.\nConfira sua conexão com a internet e tente de novo.\n\nDetalhe: "+ex.Message,"Atualizar",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+   if(!IsDisposed&&!closing)MessageBox.Show(this,"Não foi possível verificar atualizações agora.\nConfira sua conexão com a internet e tente de novo.\n\nDetalhe: "+ex.Message,"Atualizar",MessageBoxButtons.OK,MessageBoxIcon.Warning);
   }finally{
    checkingUpdate=false;
-   if(!IsDisposed&&updateButton!=null){updateButton.Enabled=true;updateButton.Text="Atualizar";}
+   if(!IsDisposed&&!closing&&updateButton!=null){updateButton.Enabled=true;updateButton.Text="Atualizar";}
   }
- }
- static string FindUpdateAsset(Dictionary<string,object> data,string latest){
-  object assetsValue;var assets=data!=null&&data.TryGetValue("assets",out assetsValue)?assetsValue as System.Collections.IEnumerable:null;
-  if(assets==null)return null;
-  string fallback=null;
-  foreach(object entry in assets){
-   var asset=entry as Dictionary<string,object>;if(asset==null)continue;
-   object nameValue,urlValue;
-   string name=asset.TryGetValue("name",out nameValue)?nameValue as string:null;
-   string url=asset.TryGetValue("browser_download_url",out urlValue)?urlValue as string:null;
-   if(name==null||url==null||!url.StartsWith("https://github.com/yuri434/nocturnal/releases/download/",StringComparison.Ordinal))continue;
-   if(string.Equals(name,"Nocturnal-"+latest+".exe",StringComparison.OrdinalIgnoreCase))return url;
-   if(fallback==null&&name.StartsWith("Nocturnal-",StringComparison.OrdinalIgnoreCase)&&name.EndsWith(".exe",StringComparison.OrdinalIgnoreCase))fallback=url;
-  }
-  return fallback;
- }
- static string NormalizeVersion(string tag){
-  var parts=VersionParts(tag);int count=parts.Length;
-  while(count>2&&parts[count-1]==0)count--;
-  return string.Join(".",parts.Take(count).Select(x=>x.ToString()).ToArray());
- }
- static int CompareVersion(string a,string b){
-  int[] x=VersionParts(a),y=VersionParts(b);
-  for(int i=0;i<Math.Max(x.Length,y.Length);i++){int d=(i<x.Length?x[i]:0)-(i<y.Length?y[i]:0);if(d!=0)return d;}
-  return 0;
- }
- static int[] VersionParts(string version){
-  var parts=(version??"").Trim().TrimStart('v','V').Split('.');var result=new int[parts.Length];
-  for(int i=0;i<parts.Length;i++){int n=0;foreach(char c in parts[i]){if(c<'0'||c>'9')break;n=n*10+(c-'0');}result[i]=n;}
-  return result;
  }
  IEnumerable<Job> Selected(){return grid.SelectedRows.Cast<DataGridViewRow>().Select(x=>x.Tag as Job).Where(x=>x!=null).ToArray();}
  void UpdateActions(){var selection=Selected().ToList();startButton.Enabled=selection.Any(x=>!x.Running&&x.Status!="Concluído");pauseButton.Enabled=selection.Any(x=>x.Running||x.Status=="Na fila");removeButton.Enabled=selection.Count>0&&selection.All(x=>!x.Running);detailsButton.Enabled=selection.Count==1;}

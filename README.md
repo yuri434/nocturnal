@@ -32,9 +32,9 @@ Os formatos de saída são MP4, MKV, WebM, MP3, M4A, WAV, FLAC e OGG. É possív
 
 ## Instalação
 
-Para instalar pela primeira vez, reparar ou atualizar, baixe **Nocturnal-0.33.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal (se estiver aberto) e execute o instalador. Ele instala em `%LOCALAPPDATA%\Programs\Nocturnal`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra a integração com a extensão e abre o programa ao fim. Funciona mesmo sem instalação anterior ou se `Nocturnal.exe` tiver sido removido, cria um backup antes de substituir o aplicativo e preserva a fila e as ferramentas existentes. Se algo der errado, ele mostra o motivo na tela e registra os detalhes em `%LOCALAPPDATA%\Nocturnal\install.log`.
+Para instalar pela primeira vez, reparar ou atualizar, baixe **Nocturnal-0.34.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal (se estiver aberto) e execute o instalador. Ele instala em `%LOCALAPPDATA%\Programs\Nocturnal`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra a integração com a extensão e abre o programa ao fim. Funciona mesmo sem instalação anterior ou se `Nocturnal.exe` tiver sido removido, cria um backup antes de substituir o aplicativo e preserva a fila e as ferramentas existentes. Se algo der errado, ele mostra o motivo na tela e registra os detalhes em `%LOCALAPPDATA%\Nocturnal\install.log`.
 
-Na janela principal, o botão **Atualizar** verifica se há uma versão nova no GitHub e, se houver, abre o download do atualizador no navegador. Depois de baixar, feche o Nocturnal e execute o arquivo baixado.
+Na janela principal, o botão **Atualizar** atualiza dentro do próprio Nocturnal: ele verifica a versão mais recente no GitHub, baixa o atualizador com progresso, confere o tamanho e o SHA256 publicado e pergunta "Atualizar agora?". Ao confirmar, o Nocturnal fecha, instala a versão nova preservando fila e ferramentas e reabre sozinho.
 
 No Windows 10 ou 11, com .NET Framework 4.8 instalado, abra o PowerShell na pasta do projeto e execute:
 
