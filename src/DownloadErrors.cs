@@ -8,6 +8,18 @@ public static class DownloadErrors {
  if(error is HttpRequestException)return "Não foi possível concluir a conexão HTTP.\n"+detail+"\nVerifique o link e tente novamente. Links temporários ou que exigem a sessão do navegador podem não funcionar fora dele.";
  if(error is UnauthorizedAccessException)return "O Windows não permitiu gravar na pasta escolhida. Escolha outra pasta.\n"+detail;
  if(error is IOException)return "Falha ao ler a conexão ou gravar o arquivo. Verifique a conexão, espaço em disco e a pasta de destino.\n"+detail;
+ if(media){
+  string lower=detail.ToLowerInvariant();
+  if(lower.Contains("not a bot")||lower.Contains("sign in to confirm")||lower.Contains("login required")||lower.Contains("please log in")||lower.Contains("requires authentication")||lower.Contains("confirm your age"))
+   return (BrowserLogin.Enabled
+    ? "O site pediu verificação de login mesmo usando a sessão do "+BrowserLogin.DisplayName(BrowserLogin.Load())+". Abra esse navegador, confirme que você está logado no site (e que o vídeo abre nele), feche o navegador e tente de novo. Se continuar, aguarde alguns minutos: o bloqueio costuma ser temporário."
+    : "O site bloqueou o download pedindo verificação (\"confirme que você não é um robô\"). Para resolver: ative em Opções a opção \"Usar login do navegador para sites que pedem verificação\", escolha o navegador onde você já está logado no site, e tente de novo.")
+    +"\n\nDetalhe técnico:\n"+detail;
+  if(lower.Contains("cookies")&&(lower.Contains("could not")||lower.Contains("failed")||lower.Contains("unable")||lower.Contains("decrypt")||lower.Contains("dpapi")))
+   return "Não foi possível ler a sessão do navegador escolhido. Feche o navegador por completo e tente de novo; se continuar, escolha outro navegador em Opções (o Firefox costuma funcionar melhor) e confirme que está logado no site nele.\n\nDetalhe técnico:\n"+detail;
+  if(lower.Contains("javascript runtime")||lower.Contains("js-runtimes")||lower.Contains("no supported javascript"))
+   return "Falta o runtime JavaScript (deno.exe) que o site exige. Baixe em Opções → Baixar/atualizar ferramentas e tente de novo.\n\nDetalhe técnico:\n"+detail;
+ }
  return detail;
  }
  public static void EnsureSuccess(HttpResponseMessage response){if(response.IsSuccessStatusCode)return;int code=(int)response.StatusCode;string reason=code==401||code==403?"O site recusou o acesso. O link pode exigir login, sessão do navegador ou ter expirado.":code==404?"O arquivo não foi encontrado. Copie novamente o link direto.":code==429?"O servidor limitou as requisições. Aguarde e tente novamente.":code>=500?"O servidor está indisponível. Tente novamente mais tarde.":"O servidor não aceitou a solicitação.";throw new Exception("HTTP "+code+": "+reason);}

@@ -10,7 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-// Ferramentas de mídia (yt-dlp, ffmpeg, ffprobe) vivem na pasta tools ao lado
+// Ferramentas de mídia (yt-dlp, ffmpeg, ffprobe, deno) vivem na pasta tools ao lado
 // do Nocturnal.exe. Quem instala pela primeira vez não tem essa pasta, e antes
 // isso virava o erro cru do Windows "O sistema não pode encontrar o arquivo
 // especificado". Agora o Nocturnal explica em português e oferece baixar as
@@ -23,10 +23,11 @@ public static class MediaTools
   get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools"); }
  }
 
- public static readonly string[] All = { "yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe" };
+ public static readonly string[] All = { "yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe", "deno.exe" };
 
  const string YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
  const string FfmpegZipUrl = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
+ const string DenoZipUrl = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip";
 
  public static List<string> Missing(IEnumerable<string> needed)
  {
@@ -93,13 +94,34 @@ public static class MediaTools
      await DownloadFileAsync(client, FfmpegZipUrl, zip, percent, ct);
      status.Report("Extraindo ffmpeg.exe e ffprobe.exe…");
      percent.Report(-1);
-     await Task.Run(delegate { ExtractFfmpeg(zip, extractDir); }, ct);
+     await Task.Run(delegate { ExtractTools(zip, extractDir, new[] { "ffmpeg.exe", "ffprobe.exe" }); }, ct);
      foreach (string name in new[] { "ffmpeg.exe", "ffprobe.exe" })
      {
       string source = Path.Combine(extractDir, name);
       if (!File.Exists(source)) throw new Exception("O pacote do FFmpeg não continha " + name + ".");
       Replace(source, Path.Combine(ToolsDir, name));
      }
+    }
+    finally
+    {
+     try { if (File.Exists(zip)) File.Delete(zip); } catch { }
+     try { if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true); } catch { }
+    }
+   }
+   if (wanted.Contains("deno.exe"))
+   {
+    status.Report("Baixando deno.exe do GitHub oficial (denoland/deno)… é o runtime JavaScript que o yt-dlp exige para o YouTube.");
+    string zip = Path.Combine(ToolsDir, "deno.zip.download");
+    string extractDir = Path.Combine(ToolsDir, ".deno-extract");
+    try
+    {
+     await DownloadFileAsync(client, DenoZipUrl, zip, percent, ct);
+     status.Report("Extraindo deno.exe…");
+     percent.Report(-1);
+     await Task.Run(delegate { ExtractTools(zip, extractDir, new[] { "deno.exe" }); }, ct);
+     string source = Path.Combine(extractDir, "deno.exe");
+     if (!File.Exists(source)) throw new Exception("O pacote do Deno não continha deno.exe.");
+     Replace(source, Path.Combine(ToolsDir, "deno.exe"));
     }
     finally
     {
@@ -146,7 +168,7 @@ public static class MediaTools
    throw new Exception("O download de " + Path.GetFileName(destination) + " terminou vazio. Tente novamente.");
  }
 
- static void ExtractFfmpeg(string zipPath, string extractDir)
+ static void ExtractTools(string zipPath, string extractDir, string[] names)
  {
   if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
   Directory.CreateDirectory(extractDir);
@@ -155,9 +177,11 @@ public static class MediaTools
    foreach (var entry in archive.Entries)
    {
     string entryName = Path.GetFileName(entry.FullName);
-    if (!string.Equals(entryName, "ffmpeg.exe", StringComparison.OrdinalIgnoreCase)
-     && !string.Equals(entryName, "ffprobe.exe", StringComparison.OrdinalIgnoreCase)) continue;
-    // Só extrai os dois executáveis, pelo nome, sem confiar no caminho do ZIP.
+    bool wanted = false;
+    foreach (string name in names)
+     if (string.Equals(entryName, name, StringComparison.OrdinalIgnoreCase)) wanted = true;
+    if (!wanted) continue;
+    // Só extrai os executáveis pedidos, pelo nome, sem confiar no caminho do ZIP.
     entry.ExtractToFile(Path.Combine(extractDir, entryName.ToLowerInvariant()), true);
    }
   }
@@ -173,7 +197,7 @@ public static class MediaTools
  {
   string exe = Path.Combine(ToolsDir, toolName);
   if (!File.Exists(exe)) return null;
-  string args = toolName == "yt-dlp.exe" ? "--version" : "-version";
+  string args = (toolName == "yt-dlp.exe" || toolName == "deno.exe") ? "--version" : "-version";
   try
   {
    using (var p = new Process())
@@ -224,9 +248,10 @@ public class MediaToolsDialog : Form
   var missing = MediaTools.Missing(needed);
   string intro;
   if (updateAll)
-   intro = "O Nocturnal usa três ferramentas livres para baixar vídeo/MP3, converter e recortar:\n"
+   intro = "O Nocturnal usa quatro ferramentas livres para baixar vídeo/MP3, converter e recortar:\n"
     + "• yt-dlp.exe — do projeto oficial yt-dlp no GitHub\n"
-    + "• ffmpeg.exe e ffprobe.exe — do FFmpeg-Builds oficial no GitHub\n\n"
+    + "• ffmpeg.exe e ffprobe.exe — do FFmpeg-Builds oficial no GitHub\n"
+    + "• deno.exe — do projeto oficial Deno no GitHub (runtime JavaScript que o YouTube exige)\n\n"
     + (missing.Count == 0
       ? "Todas já estão instaladas na pasta tools. Baixar de novo atualiza para a versão mais recente."
       : "Faltando agora: " + string.Join(", ", missing.ToArray()) + ".")
@@ -234,7 +259,7 @@ public class MediaToolsDialog : Form
   else
    intro = "Para baixar vídeo/MP3, converter ou recortar, o Nocturnal precisa de ferramentas que ainda não estão instaladas:\n\n"
     + "Faltando: " + string.Join(", ", missing.ToArray()) + "\n\n"
-    + "Posso baixar automaticamente das fontes oficiais no GitHub (yt-dlp e FFmpeg-Builds) "
+    + "Posso baixar automaticamente das fontes oficiais no GitHub (yt-dlp, FFmpeg-Builds e Deno) "
     + "para a pasta tools, ao lado do Nocturnal.exe. O pacote do FFmpeg é grande (dezenas de MB). "
     + "Nada é baixado nem executado sem a sua confirmação.";
   message = new Label { Text = intro, Left = 18, Top = 16, Width = 544, Height = 154, ForeColor = NocturnalTheme.Muted };
@@ -282,7 +307,7 @@ public class MediaToolsDialog : Form
    progress.Style = ProgressBarStyle.Continuous;
    progress.Value = 100;
    status.Text = "Ferramentas instaladas e verificadas na pasta tools. Já pode baixar vídeo/MP3, converter e recortar.";
-   message.Text = "Pronto! yt-dlp, ffmpeg e ffprobe estão na pasta tools, ao lado do Nocturnal.exe.";
+   message.Text = "Pronto! yt-dlp, ffmpeg, ffprobe e deno estão na pasta tools, ao lado do Nocturnal.exe.";
    downloadButton.Visible = false;
    closeButton.Text = "Fechar";
    AcceptButton = closeButton;

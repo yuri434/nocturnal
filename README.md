@@ -32,7 +32,7 @@ Os formatos de saída são MP4, MKV, WebM, MP3, M4A, WAV, FLAC e OGG. É possív
 
 ## Instalação
 
-Para instalar pela primeira vez, reparar ou atualizar, baixe **Nocturnal-0.32.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal (se estiver aberto) e execute o instalador. Ele instala em `%LOCALAPPDATA%\Programs\Nocturnal`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra a integração com a extensão e abre o programa ao fim. Funciona mesmo sem instalação anterior ou se `Nocturnal.exe` tiver sido removido, cria um backup antes de substituir o aplicativo e preserva a fila e as ferramentas existentes. Se algo der errado, ele mostra o motivo na tela e registra os detalhes em `%LOCALAPPDATA%\Nocturnal\install.log`.
+Para instalar pela primeira vez, reparar ou atualizar, baixe **Nocturnal-0.33.exe** na [página de lançamentos](https://github.com/yuri434/nocturnal/releases/latest), feche o Nocturnal (se estiver aberto) e execute o instalador. Ele instala em `%LOCALAPPDATA%\Programs\Nocturnal`, cria atalhos na Área de Trabalho e no Menu Iniciar, registra a integração com a extensão e abre o programa ao fim. Funciona mesmo sem instalação anterior ou se `Nocturnal.exe` tiver sido removido, cria um backup antes de substituir o aplicativo e preserva a fila e as ferramentas existentes. Se algo der errado, ele mostra o motivo na tela e registra os detalhes em `%LOCALAPPDATA%\Nocturnal\install.log`.
 
 Na janela principal, o botão **Atualizar** verifica se há uma versão nova no GitHub e, se houver, abre o download do atualizador no navegador. Depois de baixar, feche o Nocturnal e execute o arquivo baixado.
 
@@ -53,7 +53,9 @@ Na primeira vez que você baixar vídeo/MP3, converter ou recortar, o Nocturnal 
 - `ffmpeg.exe` e `ffprobe.exe` — [FFmpeg Builds](https://github.com/yt-dlp/FFmpeg-Builds)
 - `deno.exe` — [Deno](https://github.com/denoland/deno)
 
-O `deno.exe` é opcional e só é usado se estiver na pasta `tools`. Para baixar arquivos comuns por HTTP/HTTPS, elas não são necessárias.
+O `deno.exe` é o runtime JavaScript que o yt-dlp exige para o YouTube e outros sites; ele entra no download automático das ferramentas e é passado ao yt-dlp com `--js-runtimes`.
+
+Se um site bloquear com "confirme que você não é um robô" ou pedir login, ative em **Opções** a opção **Usar login do navegador para sites que pedem verificação** e escolha o navegador (Chrome, Edge, Firefox, Brave ou Opera) onde você já está logado. A opção vem desligada; nenhum cookie é guardado pelo Nocturnal. Para baixar arquivos comuns por HTTP/HTTPS, elas não são necessárias.
 
 ## Extensão para Firefox
 

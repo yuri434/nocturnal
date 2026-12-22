@@ -12,15 +12,21 @@ public class BandwidthGate {
 }
 
 public class QueueOptions:Form {
- NumericUpDown count;CheckBox stop;
+ NumericUpDown count;CheckBox stop;CheckBox browserLogin;ComboBox browserChoice;
  public int Maximum{get{return (int)count.Value;}} public bool Stopped{get{return stop.Checked;}}
+ public string BrowserLoginChoice{get{return browserLogin.Checked?BrowserLogin.Browsers[Math.Max(0,browserChoice.SelectedIndex)]:"";}}
  static string Config{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nocturnal","queue-limit.txt");}}
  public static int LoadMaximum(){int n;try{if(int.TryParse(File.ReadAllText(Config),out n))return Math.Max(1,Math.Min(8,n));}catch{}return 2;}
  public static void Store(int n){Directory.CreateDirectory(Path.GetDirectoryName(Config));File.WriteAllText(Config,n.ToString());}
- public QueueOptions(int n,bool stopped){Text="Nocturnal / Opções da fila";ClientSize=new Size(460,220);MinimumSize=new Size(460,220);TransferWindow.Style(this);StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;
+ public QueueOptions(int n,bool stopped){Text="Nocturnal / Opções";ClientSize=new Size(460,340);MinimumSize=new Size(460,340);TransferWindow.Style(this);StartPosition=FormStartPosition.CenterParent;FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;
   Controls.Add(new Label{Text="Downloads simultâneos (1 a 8)",Left=20,Top=22,Width=285});count=new NumericUpDown{Left=330,Top=17,Width=90,Height=30,Minimum=1,Maximum=8,Value=n};Controls.Add(count);
   stop=new CheckBox{Text="Parar fila e pausar downloads ativos",Left=20,Top=67,Width=390,Checked=stopped};Controls.Add(stop);
-  Controls.Add(new Label{ForeColor=NocturnalTheme.Muted,Text="Reduzir o limite não interrompe os downloads ativos.\nDesmarque Parar fila para permitir novos downloads.",Left=20,Top=104,Width=400,Height=40});var ok=TransferWindow.PrimaryButton("Aplicar",325,168,105);ok.DialogResult=DialogResult.OK;Controls.Add(ok);AcceptButton=ok;TransferWindow.FinishStyle(this);
+  Controls.Add(new Label{ForeColor=NocturnalTheme.Muted,Text="Reduzir o limite não interrompe os downloads ativos.\nDesmarque Parar fila para permitir novos downloads.",Left=20,Top=104,Width=400,Height=40});
+  string currentBrowser=BrowserLogin.Load();
+  browserLogin=new CheckBox{Text="Usar login do navegador para sites que pedem verificação",Left=20,Top=152,Width=420,Checked=currentBrowser.Length>0};Controls.Add(browserLogin);
+  browserChoice=new ComboBox{Left=20,Top=180,Width=200,DropDownStyle=ComboBoxStyle.DropDownList};browserChoice.Items.AddRange(BrowserLogin.BrowserNames);browserChoice.SelectedIndex=Math.Max(0,Array.IndexOf(BrowserLogin.Browsers,currentBrowser));browserChoice.Enabled=browserLogin.Checked;browserLogin.CheckedChanged+=delegate{browserChoice.Enabled=browserLogin.Checked;};Controls.Add(browserChoice);
+  Controls.Add(new Label{ForeColor=NocturnalTheme.Muted,Text="Para o YouTube e outros sites que bloqueiam com \"confirme que você não é um robô\". O Nocturnal usa a sessão já logada desse navegador; nenhum cookie é guardado pelo programa. Feche o navegador antes de baixar se der erro ao ler a sessão.",Left=20,Top=212,Width=420,Height=58});
+  var ok=TransferWindow.PrimaryButton("Aplicar",325,288,105);ok.DialogResult=DialogResult.OK;Controls.Add(ok);AcceptButton=ok;TransferWindow.FinishStyle(this);
  }
 }
 

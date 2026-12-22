@@ -71,7 +71,7 @@ public class MainForm:Form {
  readonly string state=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nocturnal","queue.json");
  string root=CategoryFolders.LoadRoot(),filter="Todos os downloads";int maximum=QueueOptions.LoadMaximum(),ticks;bool stopped,closing,allowClose,adding,preview;string initial;
  ToolStripButton startButton,pauseButton,removeButton,detailsButton,updateButton;bool checkingUpdate;
- public const string CurrentVersion="0.32";
+ public const string CurrentVersion="0.33";
  static readonly Color Accent=NocturnalTheme.Accent;static readonly Font GridBoldFont=new Font("Segoe UI",9.5F,FontStyle.Bold);ConverterWindow converterWindow;TabControl workspaceTabs;TabPage clipTab;VideoClipPanel clipPanel;
  [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int n);
  public MainForm(string url):this(url,false){}
@@ -184,7 +184,7 @@ public class MainForm:Form {
  void RemoveSelected(){var selection=Selected().ToList();if(selection.Any(j=>j.Running))throw new Exception("Pause e aguarde antes de excluir da lista.");foreach(Job j in selection){TransferWindow window;if(progressWindows.TryGetValue(j,out window))window.Close();grid.Rows.Remove(rows[j]);rows.Remove(j);jobs.Remove(j);sampled.Remove(j);rates.Remove(j);}Save();RefreshRows();}
  void Details(){Job j=Selected().FirstOrDefault();if(j!=null)ShowProgress(j);}
  void ShowProgress(Job j){TransferWindow existing;if(progressWindows.TryGetValue(j,out existing)&&!existing.IsDisposed){if(existing.WindowState==FormWindowState.Minimized)existing.WindowState=FormWindowState.Normal;existing.Activate();return;}var window=new TransferWindow(j,delegate{if(j.Running)Pause(j);else if(j.Status!="Concluído"){j.Status="Na fila";j.Error="";stopped=false;}Save();Schedule();},Save);progressWindows[j]=window;window.FormClosed+=delegate{progressWindows.Remove(j);};window.Show(this);}
- void Options(){using(var d=new QueueOptions(maximum,stopped))if(d.ShowDialog(this)==DialogResult.OK){maximum=d.Maximum;stopped=d.Stopped;QueueOptions.Store(maximum);if(stopped)foreach(Job j in jobs)Pause(j);Save();Schedule();RefreshRows();}}
+ void Options(){using(var d=new QueueOptions(maximum,stopped))if(d.ShowDialog(this)==DialogResult.OK){maximum=d.Maximum;stopped=d.Stopped;QueueOptions.Store(maximum);BrowserLogin.Store(d.BrowserLoginChoice);if(stopped)foreach(Job j in jobs)Pause(j);Save();Schedule();RefreshRows();}}
  void ChooseRoot(){using(var d=new FolderBrowserDialog{SelectedPath=root,Description="Pasta base; novos downloads serão organizados em subpastas por tipo."})if(d.ShowDialog(this)==DialogResult.OK){root=d.SelectedPath;CategoryFolders.SaveRoot(root);RefreshRows();}}
  void EnsureClip(){if(clipPanel==null){clipPanel=new VideoClipPanel();clipTab.Controls.Add(clipPanel);}}
  void OpenClip(){workspaceTabs.SelectedTab=clipTab;EnsureClip();Job selected=Selected().FirstOrDefault();if(selected!=null&&selected.Status=="Concluído"&&File.Exists(selected.Path))clipPanel.OpenFile(selected.Path);}
